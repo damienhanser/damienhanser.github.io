@@ -16,4 +16,4 @@ Je publie sous licence GPL, comme Blender, les outils libres que je développe a
 
 ### English
 
-From the real world to digital, and back. Licensed architect and PhD, I teach and research at the Nancy School of Architecture (France) and the CRAI lab (MAP, CNRS-Culture). I have been scanning, modelling and 3D printing for over ten years; here I release, under the GPL, the Blender tools I build for my own workflow.
+From the real world to digital, and back. Licensed architect and PhD, I teach and research at the Nancy School of Architecture (France) and the CRAI lab (MAP, CNRS-Culture). I have been scanning, modelling and 3D printing for over ten years, and I release, under the GPL, the Blender tools I build for my own workflow.

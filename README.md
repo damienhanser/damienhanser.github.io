@@ -6,13 +6,7 @@ Architecte DPLG et docteur en architecture et informatique, je suis enseignant-c
 
 ## Outils pour Blender
 
-| Outil | Ce qu'il fait | État |
-| --- | --- | --- |
-| [DiagScene](https://github.com/damienhanser/DiagScene) | Analyse un fichier .blend et pointe ce qui ne va pas (rendu, caméras, lumière, matériaux, UV), sans rien corriger | Publié |
-| Nuts and Bolts | Génère des inserts pour boulons dans une pièce à imprimer | Bientôt |
-| CastShell | Génère des moules de fabrication à partir d'un modèle | En test |
-
-Licence GPL, comme Blender. Les retours et signalements de bugs sont bienvenus dans chaque dépôt.
+Je publie sous licence GPL, comme Blender, les outils libres que je développe au fil de mes projets : ils sont sur [github.com/damienhanser](https://github.com/damienhanser?tab=repositories). Chaque nouvelle version est annoncée sur LinkedIn. Les retours et signalements de bugs sont bienvenus dans chaque dépôt.
 
 ## Ailleurs
 

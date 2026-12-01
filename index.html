@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damien Hanser</title>
+<meta name="description" content="Damien Hanser · Du réel au numérique, et retour. Architecte, docteur, enseignant-chercheur (ENSA Nancy, CRAI).">
+<style>
+  :root{
+    --papier:#F4F1EA; --anthracite:#1A1A1A; --graphite:#8A8A85;
+    --rouge:#E30613; --klein:#002FA7;
+    --sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --display:"Inter Display","Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--papier);color:var(--anthracite);font-family:var(--sans);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  body{max-width:960px;margin:0 auto;padding:72px 40px 48px;min-height:100vh;display:flex;flex-direction:column}
+  a{color:var(--anthracite);text-decoration:none;border-bottom:1px solid var(--graphite)}
+  a:hover{color:var(--klein);border-bottom-color:var(--klein)}
+
+  header .filet{width:68px;height:4px;background:var(--rouge);margin-bottom:28px}
+  h1{font-family:var(--display);font-weight:800;font-size:clamp(44px,8vw,84px);letter-spacing:-0.025em;line-height:1}
+  .chapeau{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:18px;padding-bottom:18px;border-bottom:1px solid var(--anthracite)}
+  .chapeau p{font-weight:500;font-size:20px}
+  .infos{font-size:13px;color:var(--graphite);text-align:right;white-space:nowrap}
+  .infos button{font:inherit;color:var(--anthracite);background:none;border:0;border-bottom:1px solid var(--graphite);cursor:pointer;padding:0}
+  .infos button:hover{color:var(--klein);border-bottom-color:var(--klein)}
+
+  section{display:grid;grid-template-columns:3fr 9fr;gap:0 24px;padding:28px 0;border-bottom:1px solid #d9d5cc}
+  .marge .num{font-family:var(--display);font-weight:800;font-size:28px;color:var(--rouge);line-height:1}
+  .marge h2{font-family:var(--display);font-weight:800;font-size:15px;margin-top:6px}
+  .corps p+p{margin-top:10px}
+  .ligne{display:flex;justify-content:space-between;gap:16px;padding:6px 0}
+  .ligne+.ligne{border-top:1px solid #e4e0d8}
+  .ligne .meta{color:var(--graphite);font-size:14px;text-align:right}
+
+  footer{margin-top:auto;padding-top:40px;font-size:12px;color:var(--graphite);display:flex;justify-content:space-between}
+
+  [data-lang="en"] .fr, [data-lang="fr"] .en{display:none}
+
+  @media (max-width:640px){
+    body{padding:44px 22px 32px}
+    .chapeau{flex-direction:column;align-items:flex-start}
+    .infos{text-align:left}
+    section{grid-template-columns:1fr;gap:10px}
+    .ligne{flex-direction:column;gap:0}
+    .ligne .meta{text-align:left}
+  }
+</style>
+</head>
+<body data-lang="fr">
+<header>
+  <div class="filet"></div>
+  <h1>Damien Hanser</h1>
+  <div class="chapeau">
+    <p><span class="fr">Du réel au numérique, et retour.</span><span class="en">From the real to the digital, and back.</span></p>
+    <div class="infos">Metz · Nancy, France · <button type="button" id="lang" aria-label="Switch language">English</button></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="marge"><div class="num">01</div><h2><span class="fr">Qui</span><span class="en">Who</span></h2></div>
+    <div class="corps">
+      <p class="fr">Architecte DPLG et docteur en architecture et informatique. Je scanne, je modélise et j'imprime en 3D depuis plus de quinze ans.</p>
+      <p class="en">Licensed architect and PhD in architecture and computer science. I have been scanning, modelling and 3D printing for over fifteen years.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="marge"><div class="num">02</div><h2><span class="fr">Ce que je fais</span><span class="en">What I do</span></h2></div>
+    <div class="corps">
+      <div class="ligne"><span><span class="fr">J'enseigne la modélisation 3D, Blender, le BIM et la gestion de projet</span><span class="en">I teach 3D modelling, Blender, BIM and project management</span></span><span class="meta">ENSA Nancy · Mines Nancy</span></div>
+      <div class="ligne"><span><span class="fr">Je cherche : modélisation avancée, IA, fabrication numérique</span><span class="en">I research advanced modelling, AI and digital fabrication</span></span><span class="meta">CRAI · MAP (CNRS-Culture)</span></div>
+      <div class="ligne"><span><span class="fr">Je partage des outils libres pour Blender</span><span class="en">I share free tools for Blender</span></span><span class="meta">GPL · GitHub</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="marge"><div class="num">03</div><h2><span class="fr">Où me trouver</span><span class="en">Find me</span></h2></div>
+    <div class="corps">
+      <div class="ligne"><a href="https://www.linkedin.com/in/damienhanser">LinkedIn</a><span class="meta"><span class="fr">parcours, enseignement, recherche</span><span class="en">background, teaching, research</span></span></div>
+      <div class="ligne"><a href="https://github.com/damienhanser">GitHub</a><span class="meta"><span class="fr">outils pour Blender</span><span class="en">Blender tools</span></span></div>
+    </div>
+  </section>
+</main>
+
+<footer><span>© Damien Hanser</span><span>damienhanser.com</span></footer>
+
+<script>
+  (function(){
+    var b=document.body, btn=document.getElementById('lang');
+    function set(l){ b.setAttribute('data-lang',l); document.documentElement.lang=l; btn.textContent = l==='fr' ? 'English' : 'Français'; }
+    var nav=(navigator.language||'fr').slice(0,2);
+    set(nav==='fr' ? 'fr' : 'en');
+    btn.addEventListener('click',function(){ set(b.getAttribute('data-lang')==='fr' ? 'en' : 'fr'); });
+  })();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Du réel au numérique, et retour.**
 
-Architecte DPLG et docteur en architecture et informatique, je suis enseignant-chercheur à l'École nationale supérieure d'architecture de Nancy et au CRAI (unité MAP, CNRS et ministère de la Culture). Je scanne, je modélise et j'imprime en 3D depuis plus de dix ans. Ici, je publie en open source les outils que je me fabrique pour Blender.
+Architecte DPLG et docteur en architecture et informatique, je suis enseignant-chercheur à l'École nationale supérieure d'architecture de Nancy et au CRAI (unité MAP, CNRS et ministère de la Culture). Je scanne, je modélise et j'imprime en 3D depuis plus de dix ans. Je publie en open source les outils que je me fabrique pour Blender.
 
 ## Outils pour Blender
 

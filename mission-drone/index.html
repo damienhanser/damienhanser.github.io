@@ -37,6 +37,11 @@
   .aero-icon { background:#fff; color:#1f3fbf; border:2px solid #1f3fbf; border-radius:4px; font-size:12px; text-align:center; line-height:16px; }
   .aero-icon.mt { background:#1f3fbf; color:#fff; }
   .obs-icon { border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.25); }
+  .syms { display:flex; flex-wrap:wrap; gap:5px; }
+  .sym { display:flex; align-items:center; gap:6px; padding:4px 7px; font-size:12px; border:1px solid #c5c9d4; color:var(--txt); background:#fff; text-align:left; }
+  .sym.on { border-color:var(--bleu); box-shadow:0 0 0 2px rgba(31,63,191,.25); }
+  .sym i { width:16px; height:12px; flex:0 0 16px; display:inline-block; }
+  .sym-pt { width:20px; height:20px; border-radius:50%; color:#fff; font-weight:700; font-size:11px; line-height:16px; text-align:center; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
   .warn { color:var(--alerte); font-size:12px; border-left:3px solid var(--alerte); padding-left:7px; margin-top:10px; }
   #report { display:none; }
   .brand { position:relative; padding:6px 0 10px; margin-bottom:8px; border-bottom:2px solid var(--bleu); overflow:hidden; }
@@ -225,7 +230,16 @@
   <details class="step" id="step5">
     <summary><span class="num">5</span>Annoter la carte <span class="st" id="st5"></span></summary>
     <div class="body">
-      <div class="sub">Outils en haut à gauche de la carte : repère, ligne, zone, cercle, texte, édition, suppression. Exemples : accès, zone de décollage de secours, zone du public.</div>
+      <h3 style="margin-top:2px">Zones</h3>
+      <div class="syms" id="symZones"></div>
+      <div class="row noprint" style="margin-top:6px;align-items:end">
+        <label style="margin:0">Largeur zone tampon (m) <input type="number" id="bufW" value="30" min="5" max="500"></label>
+        <button id="btnBufAuto">Générer la zone tampon</button>
+      </div>
+      <div class="sub" style="margin-top:2px">Tracée automatiquement autour de la zone de vol (ou du périmètre dessiné à l'étape 2), puis modifiable.</div>
+      <h3>Repères</h3>
+      <div class="syms" id="symPts"></div>
+      <div class="sub" style="margin-top:6px">Cliquez sur un symbole, puis dessinez ou placez-le sur la carte. Les outils libres (ligne, texte, édition, suppression) restent en haut à gauche de la carte. Seule la zone de vol, ou un périmètre libre, sert aux analyses.</div>
     </div>
   </details>
 
@@ -260,12 +274,13 @@
   <div class="north print-only">N<br>▲</div>
   <div class="legend print-only">
     <div><i style="background:#1e7a3c;border-radius:50%;width:10px;height:10px"></i>Point de décollage</div>
-    <div><i style="background:rgba(51,136,255,.35);border:2px solid #3388ff"></i>Périmètre et annotations</div>
+    <div><i style="background:rgba(51,136,255,.35);border:2px solid #3388ff"></i>Périmètre et annotations libres</div>
     <div><i style="background:rgba(212,35,26,.25);border:2px solid #d4231a"></i>Couloir de ligne électrique</div>
     <div><i style="background:rgba(179,38,30,.3);border:2px solid #b3261e"></i>Zone bâtie ou de loisirs (A3)</div>
     <div><i style="background:#2e7d32;border-radius:50%;width:9px;height:9px"></i>Arbre · <i style="background:#6a1b9a;border-radius:50%;width:9px;height:9px"></i>Obstacle</div>
     <div><i style="background:rgba(120,120,120,.5);border:2px solid #555"></i>Bâtiment plus haut que le vol</div>
     <div><i style="border:2px dashed #1f3fbf;background:none"></i>Marge d'éloignement</div>
+    <div id="legSyms"></div>
   </div>
   <button class="print-only noprint-btn" id="btnBack" style="position:absolute;right:10px;top:50px;z-index:1001">Revenir à l'édition</button>
   <div class="print-foot print-only">Préparé avec un outil open source · aide à la préparation, ne vaut pas autorisation · fonds © IGN, © contributeurs OpenStreetMap</div>
@@ -387,6 +402,29 @@
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
   $('geoBtn').onclick = locate;
+
+  // ---- Zone tampon automatique autour de la zone de vol ----
+  function autoBuffer() {
+    var feats = missionFeatures(); if (!feats.length) return;
+    var w = Math.max(5, +$('bufW').value || 30);
+    drawnLayers().forEach(function (l) { if (l._sym === 'tampon' && l._auto) map.removeLayer(l); });
+    feats.forEach(function (f) {
+      try {
+        var poly = f.geometry.type === 'LineString' ? turf.buffer(f, 0.025, { units: 'kilometers' }) : f;
+        var outer = turf.buffer(poly, w / 1000, { units: 'kilometers' });
+        var ring = turf.difference(outer, poly) || outer;
+        var coords = ring.geometry.type === 'Polygon' ? [ring.geometry.coordinates] : ring.geometry.coordinates;
+        coords.forEach(function (c) {
+          var lay = L.polygon(c.map(function (r) { return r.map(function (p) { return [p[1], p[0]]; }); }), symStyle('tampon')).addTo(map);
+          applySym(lay, 'tampon'); lay._auto = true;
+        });
+      } catch (e) { console.error(e); }
+    });
+  }
+  $('btnBufAuto').onclick = function () {
+    if (!missionFeatures().length) { $('btnBufAuto').textContent = 'Dessinez d\'abord la zone de vol'; setTimeout(function () { $('btnBufAuto').textContent = 'Générer la zone tampon'; }, 2500); return; }
+    autoBuffer();
+  };
 
   // ---- Lignes électriques (OpenStreetMap via Overpass) ----
   var powerLines = []; // GeoJSON features
@@ -613,6 +651,51 @@
   map.pm.setLang('fr');
   map.on('pm:create', function (e) { e.layer.options.pmIgnore = false; });
 
+  // ---- Symboles de préparation de mission (vocabulaire des scénarios et de l'analyse de risque) ----
+  var SYMS = {
+    vol:       { t: 'zone', nom: 'Zone de vol', c: '#1f3fbf', fo: 0.15 },
+    tampon:    { t: 'zone', nom: 'Zone tampon', c: '#e08a00', fo: 0.10, dash: '7 5' },
+    controlee: { t: 'zone', nom: 'Zone contrôlée au sol (exclusion des tiers)', c: '#d4231a', fo: 0.10, dash: '2 5', w: 3 },
+    urgence:   { t: 'zone', nom: 'Zone d\'atterrissage d\'urgence', c: '#1e7a3c', fo: 0.25 },
+    public:    { t: 'zone', nom: 'Zone du public / des tiers', c: '#8e24aa', fo: 0.18 },
+    interdite: { t: 'zone', nom: 'Zone à éviter', c: '#3b3b3b', fo: 0.30 },
+    telepilote:{ t: 'pt', nom: 'Position du télépilote', txt: 'T', c: '#1f3fbf' },
+    observateur:{ t: 'pt', nom: 'Observateur', txt: 'O', c: '#00838f' },
+    secours:   { t: 'pt', nom: 'Point d\'atterrissage de secours', txt: 'S', c: '#1e7a3c' },
+    acces:     { t: 'pt', nom: 'Accès / point de rassemblement', txt: 'A', c: '#555555' },
+    balisage:  { t: 'pt', nom: 'Balisage / signalisation', txt: 'B', c: '#e08a00' },
+    danger:    { t: 'pt', nom: 'Danger repéré', txt: '!', c: '#b3261e' }
+  };
+  function symStyle(k) { var d = SYMS[k]; return { color: d.c, weight: d.w || 2, dashArray: d.dash || null, fillColor: d.c, fillOpacity: d.fo }; }
+  function symIcon(k) { var d = SYMS[k]; return L.divIcon({ className: '', html: '<div class="sym-pt" style="background:' + d.c + '">' + d.txt + '</div>', iconSize: [20, 20], iconAnchor: [10, 10] }); }
+  function applySym(l, k) {
+    if (!SYMS[k]) return;
+    l._sym = k;
+    if (l.setStyle) l.setStyle(symStyle(k));
+    if (l.setIcon && SYMS[k].t === 'pt') l.setIcon(symIcon(k));
+    l.bindTooltip(SYMS[k].nom);
+  }
+  var pendingSym = null;
+  function symButtons(type, el) {
+    $(el).innerHTML = Object.keys(SYMS).filter(function (k) { return SYMS[k].t === type; }).map(function (k) {
+      var d = SYMS[k];
+      var sw = type === 'zone' ? '<i style="background:' + d.c + (d.fo < .2 ? '33' : '55') + ';border:2px ' + (d.dash ? 'dashed' : 'solid') + ' ' + d.c + '"></i>'
+        : '<span class="sym-pt" style="background:' + d.c + ';width:18px;height:18px;line-height:14px">' + d.txt + '</span>';
+      return '<button class="sym" data-k="' + k + '">' + sw + d.nom + '</button>';
+    }).join('');
+  }
+  symButtons('zone', 'symZones'); symButtons('pt', 'symPts');
+  function clearSymUI() { pendingSym = null; [].forEach.call(document.querySelectorAll('.sym'), function (b) { b.classList.remove('on'); }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.sym'); if (!b) return;
+    var k = b.getAttribute('data-k'); clearSymUI(); pendingSym = k; b.classList.add('on');
+    map.pm.disableDraw();
+    if (SYMS[k].t === 'zone') map.pm.enableDraw('Polygon', { pathOptions: symStyle(k), templineStyle: { color: SYMS[k].c }, hintlineStyle: { color: SYMS[k].c, dashArray: '5 5' } });
+    else map.pm.enableDraw('Marker', { markerStyle: { icon: symIcon(k) }, continueDrawing: false });
+  });
+  map.on('pm:create', function (e) { if (pendingSym) { applySym(e.layer, pendingSym); clearSymUI(); } });
+  map.on('pm:drawend', function () { setTimeout(clearSymUI, 0); });
+
   function drawnLayers() {
     var out = [];
     map.eachLayer(function (l) {
@@ -627,6 +710,7 @@
     var f = l.toGeoJSON();
     f.properties = f.properties || {};
     f.properties.shape = l.pm._shape;
+    if (l._sym) { f.properties.symbol = l._sym; f.properties.symbol_label = SYMS[l._sym].nom; }
     try { if (l.pm._shape === 'Text') f.properties.text = l.pm.getText(); } catch (e) {}
     if (l instanceof L.Circle) { f.properties.radius_m = Math.round(l.getRadius()); }
     return f;
@@ -829,7 +913,9 @@
   $('mScen').onchange = renderScen; $('mClass').onchange = function () { fillScen(); }; fillScen('A3');
 
   function missionFeatures() {
-    return drawnLayers().map(layerToFeature).filter(function (f) { return /Polygon|LineString/.test(f.geometry.type) && f.properties.shape !== 'Text'; });
+    return drawnLayers().map(layerToFeature).filter(function (f) {
+      return /Polygon|LineString/.test(f.geometry.type) && f.properties.shape !== 'Text' && (!f.properties.symbol || f.properties.symbol === 'vol');
+    });
   }
   function checkA3() {
     var feats = missionFeatures();
@@ -998,8 +1084,9 @@
           if (ft.properties && ft.properties.role === 'obstacle') { obstacles.push(ft); obsMeta = obsMeta || { imported: true }; renderObstacles(); return false; }
           return true;
         }, pointToLayer: function (ft, ll) {
+          if (ft.properties && SYMS[ft.properties.symbol]) return L.marker(ll, { icon: symIcon(ft.properties.symbol) });
           return ft.properties && ft.properties.text ? L.marker(ll, { textMarker: true, text: ft.properties.text, pmIgnore: false }) : L.marker(ll);
-        } }).addTo(map);
+        }, onEachFeature: function (ft, l) { if (ft.properties && SYMS[ft.properties.symbol]) applySym(l, ft.properties.symbol); } }).addTo(map);
         if (lyr.getLayers().length) map.fitBounds(lyr.getBounds());
       } catch (e) { alert('GeoJSON illisible'); }
     };
@@ -1232,6 +1319,24 @@
     'Météo du jour et METAR de l\'aérodrome le plus proche consultés', 'Batteries du drone et de la radiocommande chargées, état vérifié',
     'Hélices, carte mémoire, mise à jour logicielle et calibrations vérifiées', 'Point de retour (RTH) et hauteur de retour réglés au-dessus des obstacles',
     'Zone de décollage sécurisée, public tenu à distance', 'Itinéraire d\'accès et plan de repli connus'];
+  // Organisation au sol : éléments de préparation placés sur la carte.
+  function orgSection() {
+    var by = {};
+    drawnLayers().forEach(function (l) {
+      if (!l._sym) return;
+      var k = l._sym, f = l.toGeoJSON();
+      by[k] = by[k] || { n: 0, area: 0 };
+      by[k].n++;
+      if (/Polygon/.test(f.geometry.type)) try { by[k].area += turf.area(f); } catch (e) {}
+    });
+    var keys = Object.keys(SYMS).filter(function (k) { return by[k]; });
+    if (!keys.length) return '';
+    return '<h2>Organisation au sol</h2><table class="check">' + keys.map(function (k) {
+      var d = SYMS[k], v = by[k];
+      return '<tr><td><span style="display:inline-block;width:12px;height:12px;background:' + d.c + ';border-radius:' + (d.t === 'pt' ? '50%' : '2px') + '"></span></td><td>' + d.nom +
+        (v.n > 1 ? ' × ' + v.n : '') + (v.area ? ' · ' + (v.area >= 10000 ? (v.area / 10000).toFixed(2) + ' ha' : Math.round(v.area) + ' m²') : '') + '</td></tr>';
+    }).join('') + '</table>';
+  }
   // Météo compacte : une ligne par paramètre, une colonne par heure (ou par jour).
   function wxCompact() {
     if (!lastMeteo) return '';
@@ -1295,7 +1400,7 @@
       '<div>Scénario : ' + scen().nom + '</div><ul>' + scen().points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul>' +
       (takeoff ? '<div>Décollage : ' + takeoff.lat.toFixed(5) + ', ' + takeoff.lng.toFixed(5) + (takeoff.alt_m !== null ? ' · sol ' + takeoff.alt_m + ' m (IGN)' : '') + (takeoffMaxDist() ? ' · point le plus éloigné ' + takeoffMaxDist() + ' m' : '') + '</div>' : '<div>Décollage : non renseigné</div>') +
       '<div>Centre : ' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + ' · hauteur max ' + $('mAlt').value + ' m</div>' +
-      '<h2>Points de vigilance</h2>' + res.map(function (o) { return '<div>' + (o.lvl === 'ok' ? '✔ ' : '⚠ ') + o.t + '</div>'; }).join('') +
+      orgSection() + '<h2>Points de vigilance</h2>' + res.map(function (o) { return '<div>' + (o.lvl === 'ok' ? '✔ ' : '⚠ ') + o.t + '</div>'; }).join('') +
       wxCompact() +
       (aeroList.length ? '<h2>Aérodromes à proximité</h2>' + aeroList.slice(0, 6).map(function (a) {
         return '<div style="margin-bottom:6px"><b>' + esc2(a.name) + '</b>' + (a.icao ? ' (' + a.icao + ')' : '') + ' – ' + a.dist_km + ' km · ' + coordTxt(a) +
@@ -1311,6 +1416,13 @@
       '<div style="margin-top:14px;font-size:10px;color:#333;border:1px solid #b3261e;padding:6px 8px"><b>Avertissement et limites de responsabilité.</b> ' + DISCLAIMER +
       '<br>Dossier généré le ' + new Date().toLocaleString('fr-FR') + ' avec un outil open source (damienhanser.com/mission-drone) ; les données datent de leur consultation et doivent être revérifiées le jour du vol.</div>';
     exported = true;
+    // Légende : ajoute les symboles de préparation utilisés sur la carte.
+    var used = {}; drawnLayers().forEach(function (l) { if (l._sym) used[l._sym] = true; });
+    $('legSyms').innerHTML = Object.keys(used).map(function (k) {
+      var d = SYMS[k];
+      return d.t === 'zone' ? '<div><i style="background:' + d.c + '44;border:2px ' + (d.dash ? 'dashed' : 'solid') + ' ' + d.c + '"></i>' + d.nom + '</div>'
+        : '<div><span class="sym-pt" style="display:inline-block;background:' + d.c + ';width:14px;height:14px;line-height:10px;font-size:9px;margin-right:6px;vertical-align:middle">' + d.txt + '</span>' + d.nom + '</div>';
+    }).join('');
     // Carte du dossier : cartouche, échelle, cadrage, puis impression quand les tuiles sont chargées.
     $('pCart').innerHTML = '<b>' + esc($('mName').value) + '</b><br>' + scen().nom + ' · drone ' + $('mClass').value + ' · hauteur max ' + $('mAlt').value + ' m' +
       (takeoff ? '<br>Décollage ' + takeoff.lat.toFixed(5) + ', ' + takeoff.lng.toFixed(5) + (takeoff.alt_m !== null ? ' · sol ' + takeoff.alt_m + ' m' : '') : '') +

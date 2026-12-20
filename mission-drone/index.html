@@ -98,7 +98,9 @@
   <div class="row noprint" style="margin-bottom:8px">
     <input type="text" id="q" placeholder="Rechercher un lieu (ex. Metz, cathédrale)">
     <button id="go" style="flex:0 0 auto">Aller</button>
+    <button id="geoBtn" style="flex:0 0 auto" title="Centrer la carte sur ma position">Ma position</button>
   </div>
+  <div id="geoBox" class="box noprint" style="display:none;margin:-2px 0 8px"></div>
 
   <details class="step" id="step0">
     <summary><span class="num">0</span>Reprendre une mission <span class="st" id="st0"></span></summary>
@@ -361,6 +363,31 @@
     return attempt();
   }
 
+  // ---- Position de l'utilisateur (géolocalisation du navigateur) ----
+  // La position reste dans le navigateur : elle sert seulement à centrer la carte.
+  var geoGroup = L.layerGroup().addTo(map), lastGeo = null;
+  function locate() {
+    var box = $('geoBox'); box.style.display = 'block';
+    if (!('geolocation' in navigator)) { box.textContent = 'Ce navigateur ne permet pas la géolocalisation.'; return; }
+    box.textContent = 'Localisation en cours… (votre navigateur peut demander votre accord)';
+    navigator.geolocation.getCurrentPosition(function (p) {
+      var lat = p.coords.latitude, lng = p.coords.longitude, acc = Math.round(p.coords.accuracy);
+      lastGeo = { lat: lat, lng: lng, acc: acc };
+      geoGroup.clearLayers();
+      L.circle([lat, lng], { radius: acc, color: '#1f3fbf', weight: 1, fillOpacity: 0.08, pmIgnore: true, interactive: false }).addTo(geoGroup);
+      L.circleMarker([lat, lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#1f3fbf', fillOpacity: 1, pmIgnore: true }).bindTooltip('Votre position').addTo(geoGroup);
+      map.setView([lat, lng], acc > 1000 ? 13 : 16);
+      box.innerHTML = 'Carte centrée sur votre position (précision ± ' + acc + ' m).' +
+        ' <button id="geoTO" style="margin-top:4px">Utiliser comme point de décollage</button>' +
+        '<div class="sub" style="margin:4px 0 0">Votre position reste dans votre navigateur ; elle n\'est ni enregistrée ni transmise par cet outil.</div>';
+      $('geoTO').onclick = function () { setTakeoff(lat, lng); $('step2').open = true; box.style.display = 'none'; };
+    }, function (err) {
+      box.textContent = err.code === 1 ? 'Localisation refusée. Vous pouvez l\'autoriser dans les réglages du navigateur, ou rechercher un lieu.'
+        : 'Position indisponible pour le moment. Recherchez un lieu à la place.';
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+  $('geoBtn').onclick = locate;
+
   // ---- Lignes électriques (OpenStreetMap via Overpass) ----
   var powerLines = []; // GeoJSON features
   var powerMeta = { date: null, count: 0 };
@@ -590,7 +617,7 @@
     var out = [];
     map.eachLayer(function (l) {
       if (l.pm && l.pm._shape && l !== map && !l._pmTempLayer && (l instanceof L.Path || l instanceof L.Marker) && l.toGeoJSON) {
-        if (powerGroup.hasLayer(l) || haloGroup.hasLayer(l) || aeroGroup.hasLayer(l) || obsGroup.hasLayer(l) || riskGroup.hasLayer(l) || l === takeoffMarker) return;
+        if (geoGroup.hasLayer(l) || powerGroup.hasLayer(l) || haloGroup.hasLayer(l) || aeroGroup.hasLayer(l) || obsGroup.hasLayer(l) || riskGroup.hasLayer(l) || l === takeoffMarker) return;
         out.push(l);
       }
     });

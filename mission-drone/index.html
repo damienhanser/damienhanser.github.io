@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Préparation de mission drone – version de test</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<style>
+  :root { --bleu:#1f3fbf; --gris:#f3f4f7; --txt:#1b1d24; --alerte:#b3261e; --ok:#1e7a3c; --warn:#a15c00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--txt); display:flex; height:100vh; }
+  #side { width:360px; max-width:42vw; overflow:auto; background:var(--gris); padding:12px; border-right:1px solid #d5d8e0; }
+  #map { flex:1; }
+  #map3d { flex:1; display:none; }
+  @media print { #map3d { display:none !important; } }
+  h1 { font-size:16px; margin:0 0 2px; color:var(--bleu); }
+  h2 { font-size:13px; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.04em; color:#555; }
+  .sub { color:#666; font-size:12px; margin-bottom:8px; }
+  label { display:block; margin:3px 0; }
+  input[type=text], input[type=number], select { width:100%; padding:5px 6px; border:1px solid #c5c9d4; border-radius:5px; font:inherit; }
+  .row { display:flex; gap:6px; } .row > * { flex:1; }
+  button { padding:6px 9px; border:1px solid var(--bleu); background:#fff; color:var(--bleu); border-radius:5px; cursor:pointer; font:inherit; }
+  button.pri { background:var(--bleu); color:#fff; }
+  .chip { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; background:#e3e5ec; margin-left:6px; }
+  .chip.ok { background:#d6efdd; color:var(--ok);} .chip.ko { background:#f6d8d5; color:var(--alerte);} .chip.wait{ background:#fbe8c8; color:var(--warn);}
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th, td { border-bottom:1px solid #d9dce4; padding:2px 4px; text-align:right; } th:first-child, td:first-child { text-align:left; }
+  td.bad { color:var(--alerte); font-weight:600; }
+  .box { background:#fff; border:1px solid #d5d8e0; border-radius:6px; padding:8px; margin-top:6px; }
+  .to-icon { background:#1e7a3c; color:#fff; border:2px solid #fff; border-radius:50%; font-weight:700; font-size:12px; text-align:center; line-height:20px; box-shadow:0 0 0 2px #1e7a3c; }
+  .picking #map { cursor:crosshair; }
+  .metar { font:11px/1.35 ui-monospace, Menlo, monospace; background:#eef0f6; padding:3px 5px; border-radius:4px; margin:3px 0; word-break:break-word; }
+  .aero { border-bottom:1px solid #e1e3ea; padding:5px 0; } .aero:last-child { border:0; }
+  .aero-icon { background:#fff; color:#1f3fbf; border:2px solid #1f3fbf; border-radius:4px; font-size:12px; text-align:center; line-height:16px; }
+  .aero-icon.mt { background:#1f3fbf; color:#fff; }
+  .obs-icon { border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.25); }
+  .warn { color:var(--alerte); font-size:12px; border-left:3px solid var(--alerte); padding-left:7px; margin-top:10px; }
+  #report { display:none; }
+  .brand { position:relative; padding:6px 0 10px; margin-bottom:8px; border-bottom:2px solid var(--bleu); overflow:hidden; }
+  .brand .wm { position:absolute; right:-4px; top:-6px; font-weight:800; font-size:34px; letter-spacing:.02em; color:var(--bleu); opacity:.07; white-space:nowrap; pointer-events:none; }
+  .brand h1 { position:relative; font-size:18px; }
+  .step { background:#fff; border:1px solid #d5d8e0; border-radius:7px; margin:6px 0; }
+  .step > summary { list-style:none; cursor:pointer; padding:8px 10px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .step > summary::-webkit-details-marker { display:none; }
+  .step > summary::after { content:'▸'; margin-left:auto; color:#888; transition:transform .15s; }
+  .step[open] > summary::after { transform:rotate(90deg); }
+  .step[open] > summary { border-bottom:1px solid #e3e5ec; }
+  .num { flex:0 0 22px; height:22px; border-radius:50%; background:var(--bleu); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .st { font-size:11px; font-weight:500; padding:1px 7px; border-radius:10px; }
+  .st:empty { display:none; }
+  .st.todo { background:#e3e5ec; color:#555; } .st.ok { background:#d6efdd; color:var(--ok); } .st.att { background:#fbe8c8; color:var(--warn); } .st.ko { background:#f6d8d5; color:var(--alerte); }
+  .step .body { padding:8px 10px 10px; }
+  h3 { font-size:12px; margin:12px 0 4px; text-transform:uppercase; letter-spacing:.04em; color:#555; }
+  .foot { font-size:11px; color:#777; margin-top:10px; text-align:center; }
+  .foot a { color:inherit; }
+  .check td { text-align:left; padding:3px 4px; } .check td:first-child { width:18px; }
+  /* Carte de dossier : taille fixe, identique à l'écran et à l'impression (A4 portrait, marges 10 mm). */
+  .print-only { display:none; }
+  body.printing #map { position:fixed; left:0; top:0; width:718px !important; height:1020px !important; flex:none; z-index:5000; }
+  body.printing .print-only { display:block; }
+  body.printing .leaflet-control-zoom, body.printing .leaflet-pm-toolbar { display:none; }
+  .cartouche { position:absolute; left:10px; top:10px; z-index:1000; background:rgba(255,255,255,.93); border-left:4px solid var(--bleu); padding:7px 10px; max-width:430px; font-size:12px; }
+  .cartouche b { font-size:15px; color:var(--bleu); }
+  .legend { position:absolute; right:10px; bottom:28px; z-index:1000; background:rgba(255,255,255,.93); padding:6px 9px; font-size:11px; line-height:1.55; border:1px solid #ccc; }
+  .legend i { display:inline-block; width:14px; height:9px; margin-right:6px; vertical-align:middle; }
+  .north { position:absolute; right:12px; top:10px; z-index:1000; background:rgba(255,255,255,.93); width:30px; text-align:center; font-weight:700; font-size:12px; padding:3px 0; border:1px solid #ccc; }
+  .print-foot { position:absolute; left:10px; bottom:6px; z-index:1000; font-size:9px; color:#444; background:rgba(255,255,255,.85); padding:1px 5px; }
+  .wx { border-collapse:collapse; width:100%; font-size:10px; }
+  .wx th, .wx td { border:1px solid #d9dce4; padding:1px 3px; text-align:center; }
+  .wx th:first-child, .wx td:first-child { text-align:left; white-space:nowrap; }
+  .wx td.bad { background:#f6d8d5; color:var(--alerte); font-weight:600; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; } .dot.ok { background:#1e7a3c; } .dot.att { background:#e0a100; } .dot.ko { background:#b3261e; }
+  @page { size:A4 portrait; margin:10mm; }
+  @media print {
+    body { display:block; height:auto; }
+    #map { display:block !important; position:relative !important; width:718px !important; height:1020px !important; flex:none !important; page-break-after:always; break-after:page; }
+    #map3d { display:none !important; }
+    #side button, #side input, #side select, #side .noprint, #side .step, #side .brand, #side > .row, #side .warn, #side .foot { display:none !important; }
+    #side { width:auto; max-width:none; overflow:visible; border:0; background:#fff; padding:0; }
+    #report { display:block; font-size:12px; }
+    #report h2 { margin-top:12px; }
+    .leaflet-control-attribution { font-size:8px; }
+    .noprint-btn { display:none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="side">
+  <header class="brand">
+    <div class="wm" aria-hidden="true">HD DESIGNERS</div>
+    <h1>Préparation de mission drone <span class="chip wait">Version de test</span></h1>
+    <div class="sub">Aide à la préparation, à vérifier sur les sources officielles avant tout vol.</div>
+  </header>
+
+  <div class="row noprint" style="margin-bottom:8px">
+    <input type="text" id="q" placeholder="Rechercher un lieu (ex. Metz, cathédrale)">
+    <button id="go" style="flex:0 0 auto">Aller</button>
+  </div>
+
+  <details class="step" id="step0">
+    <summary><span class="num">0</span>Reprendre une mission <span class="st" id="st0"></span></summary>
+    <div class="body">
+      <label>Nom de la mission <input type="text" id="mName" value="Nouvelle mission"></label>
+      <label class="noprint">Importer un fichier GeoJSON exporté par cet outil <input type="file" id="fileIn" accept=".geojson,.json"></label>
+      <div class="sub">Ou passez directement à l'étape 1 pour une nouvelle mission.</div>
+    </div>
+  </details>
+
+  <details class="step" id="step1" open>
+    <summary><span class="num">1</span>Votre drone <span class="st" id="st1"></span></summary>
+    <div class="body">
+      <label>Classe du drone
+        <select id="mClass">
+          <option value="C0">C0 – moins de 250 g</option>
+          <option value="C1">C1 – moins de 900 g</option>
+          <option value="C2" selected>C2 – moins de 4 kg</option>
+          <option value="C3">C3 – moins de 25 kg</option>
+          <option value="C4">C4 – moins de 25 kg, sans automatisme</option>
+          <option value="L250">Sans marquage – moins de 250 g</option>
+          <option value="L25">Sans marquage – moins de 25 kg</option>
+          <option value="C5">C5 – catégorie spécifique (STS-01)</option>
+          <option value="C6">C6 – catégorie spécifique (STS-02)</option>
+        </select>
+      </label>
+      <label>Scénario d'exploitation
+        <select id="mScen"></select>
+      </label>
+      <div class="sub">Seuls les scénarios compatibles avec la classe sont proposés. Correspondance indicative, à confirmer selon les textes en vigueur.</div>
+      <div id="scenBox" class="box"></div>
+    </div>
+  </details>
+
+  <details class="step" id="step2">
+    <summary><span class="num">2</span>Où allez-vous voler ? <span class="st" id="st2"></span></summary>
+    <div class="body">
+      <div class="row noprint"><button id="btnTO" class="pri">Pointer le point de décollage</button></div>
+      <div id="toBox" class="box" style="display:none"></div>
+      <div class="sub" style="margin-top:8px">Dessinez ensuite le périmètre (zone) ou la ligne de vol avec les outils en haut à gauche de la carte.</div>
+      <div class="row">
+        <label>Hauteur max (m sol) <input type="number" id="mAlt" value="50" min="1" max="120"></label>
+        <label>Marge lignes élec. (m) <input type="number" id="mBuf" value="50" min="0"></label>
+      </div>
+    </div>
+  </details>
+
+  <details class="step" id="step3">
+    <summary><span class="num">3</span>Analyses <span class="st" id="st3"></span></summary>
+    <div class="body">
+      <div class="row noprint"><button id="btnRisk" class="pri">Analyser la mission</button></div>
+      <div id="risks" class="box">Placez le décollage et dessinez le périmètre, puis lancez l'analyse.</div>
+
+      <h3>Couches</h3>
+      <label><input type="checkbox" id="lyOrtho"> Photo aérienne IGN</label>
+      <label><input type="checkbox" id="lyDrone" checked> Restrictions UAS (DGAC / IGN) <span class="chip wait" id="stDrone">…</span></label>
+      <label><input type="checkbox" id="lyPower" checked> Lignes électriques (OSM) <span class="chip" id="stPower">non chargées</span></label>
+      <div class="row noprint"><button id="btnPower">Charger les lignes</button></div>
+      <label style="margin-top:6px"><input type="checkbox" id="lyProt"> Espaces naturels protégés (INPN) <span class="chip" id="stProt">masqués</span></label>
+      <div class="sub" style="margin:0 0 4px 20px">Réserves naturelles, Natura 2000, parcs nationaux, arrêtés de biotope : lecture visuelle.</div>
+      <label><input type="checkbox" id="lyAip"> Carte aéronautique (openAIP) <span class="chip" id="stAip">clé requise</span></label>
+      <div class="noprint" style="margin:0 0 4px 20px">
+        <input type="text" id="aipKey" placeholder="Votre clé API openAIP (gratuite)">
+        <div class="sub">Espaces aériens, aérodromes, obstacles aéronautiques. Clé personnelle à créer sur openaip.net ; elle reste dans votre navigateur.</div>
+      </div>
+      <div class="sub" style="margin-top:6px"><a href="https://www.geoportail.gouv.fr/carte" target="_blank" rel="noopener">Ouvrir Géoportail</a> pour vérifier les zones sur la carte officielle.</div>
+
+      <h3>Restrictions temporaires</h3>
+      <div class="sub">Les NOTAM et zones temporaires ne sont pas lisibles depuis cette page : consultez le <a href="https://www.sia.aviation-civile.gouv.fr/" target="_blank" rel="noopener">SIA</a> le jour du vol.</div>
+
+      <h3>Bâtiments</h3>
+      <div class="row noprint"><button id="btnBati">Charger les bâtiments et leur hauteur</button></div>
+      <div class="sub">BD TOPO de l'IGN : volumes affichés en 3D et contrôle des bâtiments plus hauts que le vol. <span class="chip" id="stBati">non chargés</span></div>
+
+      <h3>Sécurité</h3>
+      <div class="row noprint"><button id="btnHosp">Hôpital avec urgences le plus proche</button></div>
+      <div id="hospBox" class="box" style="display:none"></div>
+
+      <h3>Obstacles</h3>
+      <label><input type="checkbox" id="lyObs" checked> Arbres isolés, alignements, pylônes, mâts, éoliennes (OSM) <span class="chip" id="stObs">non chargés</span></label>
+      <div class="row noprint"><button id="btnObs">Charger les obstacles</button></div>
+      <div class="sub">Recensement OSM partiel, surtout pour les arbres. La hauteur n'est connue que si elle est renseignée.</div>
+
+      <h3>Zones bâties (A3)</h3>
+      <div class="row noprint" id="a3Row"><button id="btnA3">Vérifier l'éloignement de 150 m</button></div>
+
+      <h3>Aérodromes</h3>
+      <div class="row noprint">
+        <label style="margin:0">Rayon (km) <input type="number" id="aeroR" value="25" min="5" max="80"></label>
+        <button id="btnAero" style="align-self:end">Chercher autour du décollage</button>
+      </div>
+      <div id="aeroBox" class="box" style="display:none"></div>
+
+      <h3>Relief et volume de vol</h3>
+      <div class="row noprint">
+        <button id="btn3d" class="pri">Voir en 3D</button>
+        <label style="margin:0">Relief ×<input type="number" id="exag" value="1.5" min="1" max="3" step="0.5"></label>
+      </div>
+      <label class="noprint">Arêtes du volume
+        <select id="edgeStyle"><option value="solid">Trait plein</option><option value="dash" selected>Pointillé</option><option value="none">Aucune</option></select>
+      </label>
+      <div class="sub noprint">Bleu : volume prévu, posé sur le relief. Pointillé bleu pâle : plafond 120 m. Rouge : couloirs de lignes électriques et zones bâties. Vert et violet : arbres et obstacles (hauteur estimée si inconnue). Gris : bâtiments BD TOPO.</div>
+    </div>
+  </details>
+
+  <details class="step" id="step4">
+    <summary><span class="num">4</span>Météo <span class="st" id="st4"></span></summary>
+    <div class="body">
+      <div class="row">
+        <label>Horizon
+          <select id="meteoMode"><option value="h12">Prévol : 12 prochaines heures</option><option value="d15">Planification : tendance 15 jours</option></select>
+        </label>
+        <label>Seuil rafales (km/h) <input type="number" id="mGust" value="30" min="5"></label>
+      </div>
+      <div class="row noprint"><button id="btnMeteo">Charger la météo</button></div>
+      <div id="meteo" class="box" style="display:none"></div>
+      <div id="sunBox" class="box" style="display:none"></div>
+      <div id="kpBox" class="box" style="display:none"></div>
+    </div>
+  </details>
+
+  <details class="step" id="step5">
+    <summary><span class="num">5</span>Annoter la carte <span class="st" id="st5"></span></summary>
+    <div class="body">
+      <div class="sub">Outils en haut à gauche de la carte : repère, ligne, zone, cercle, texte, édition, suppression. Exemples : accès, zone de décollage de secours, zone du public.</div>
+    </div>
+  </details>
+
+  <details class="step" id="step6">
+    <summary><span class="num">6</span>Dossier et export <span class="st" id="st6"></span></summary>
+    <div class="body">
+      <div class="row noprint">
+        <button id="btnPrint" class="pri">Dossier PDF</button>
+        <button id="btnGeo">Exporter GeoJSON</button>
+      </div>
+      <div class="sub" style="margin-top:6px">Le dossier contient la carte, les points de vigilance, la météo, les aérodromes et une check-list prévol à cocher. Le GeoJSON permet de reprendre la mission à l'étape 0.</div>
+    </div>
+  </details>
+
+  <div class="warn">
+    Les couches affichées peuvent être incomplètes ou en retard. Le GeoJSON n'est pas un geofencing : il ne s'importe pas tel quel dans le drone.
+    Vérifiez les zones sur la carte officielle, la météo locale et la réglementation en vigueur avant tout vol.
+  </div>
+  <footer class="foot">Outil open source proposé par <b>HD DESIGNERS</b> · <a href="https://damienhanser.com" target="_blank" rel="noopener">damienhanser.com</a></footer>
+  <div id="report"></div>
+</div>
+<div id="map">
+  <div class="cartouche print-only" id="pCart"></div>
+  <div class="north print-only">N<br>▲</div>
+  <div class="legend print-only">
+    <div><i style="background:#1e7a3c;border-radius:50%;width:10px;height:10px"></i>Point de décollage</div>
+    <div><i style="background:rgba(51,136,255,.35);border:2px solid #3388ff"></i>Périmètre et annotations</div>
+    <div><i style="background:rgba(212,35,26,.25);border:2px solid #d4231a"></i>Couloir de ligne électrique</div>
+    <div><i style="background:rgba(179,38,30,.3);border:2px solid #b3261e"></i>Zone bâtie ou de loisirs (A3)</div>
+    <div><i style="background:#2e7d32;border-radius:50%;width:9px;height:9px"></i>Arbre · <i style="background:#6a1b9a;border-radius:50%;width:9px;height:9px"></i>Obstacle</div>
+    <div><i style="background:rgba(120,120,120,.5);border:2px solid #555"></i>Bâtiment plus haut que le vol</div>
+    <div><i style="border:2px dashed #1f3fbf;background:none"></i>Marge d'éloignement</div>
+  </div>
+  <button class="print-only noprint-btn" id="btnBack" style="position:absolute;right:10px;top:50px;z-index:1001">Revenir à l'édition</button>
+  <div class="print-foot print-only">Préparé avec l'outil open source de HD DESIGNERS · aide à la préparation, ne vaut pas autorisation · fonds © IGN, © contributeurs OpenStreetMap</div>
+</div>
+<div id="map3d"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var map = L.map('map').setView([49.1193, 6.1757], 14); // Metz (cas test)
+
+  // ---- Fonds et couches IGN (Géoplateforme) ----
+  function wmts(layer, fmt) {
+    return 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + layer +
+      '&STYLE=normal&FORMAT=' + fmt + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+  }
+  var attrIGN = '© IGN – Géoplateforme';
+  var plan = L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), { maxZoom: 18, attribution: attrIGN }).addTo(map);
+  var ortho = L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: attrIGN });
+  var drone = L.tileLayer(wmts('TRANSPORTS.DRONES.RESTRICTIONS', 'image/png'), { maxZoom: 18, opacity: 0.75, attribution: attrIGN + ' / DGAC' }).addTo(map);
+  var powerGroup = L.layerGroup().addTo(map);
+  // Espaces protégés : couches INPN diffusées par la Géoplateforme (lecture visuelle).
+  var PROT = ['PROTECTEDAREAS.RN', 'PROTECTEDAREAS.ZPS', 'PROTECTEDAREAS.SIC', 'PROTECTEDAREAS.PN', 'PROTECTEDAREAS.APB'];
+  var protOk = 0, protErr = 0;
+  var prot = L.layerGroup(PROT.map(function (id) {
+    var l = L.tileLayer(wmts(id, 'image/png'), { maxZoom: 18, opacity: 0.55, attribution: 'INPN / IGN' });
+    l.on('tileload', function () { protOk++; setChip('stProt', 'ok', 'affichés'); });
+    l.on('tileerror', function () { protErr++; if (!protOk) setChip('stProt', 'ko', 'indisponibles'); });
+    return l;
+  }));
+  // Carte aéronautique openAIP (clé personnelle de l'utilisateur, gardée dans son navigateur).
+  var aip = null;
+  try { $('aipKey').value = localStorage.getItem('aipKey') || ''; } catch (e) {}
+  function setAip() {
+    var k = $('aipKey').value.trim();
+    try { localStorage.setItem('aipKey', k); } catch (e) {}
+    if (aip) { map.removeLayer(aip); aip = null; }
+    if (!$('lyAip').checked) { setChip('stAip', '', k ? 'masquée' : 'clé requise'); return; }
+    if (!k) { setChip('stAip', 'ko', 'clé requise'); return; }
+    var okT = 0;
+    aip = L.tileLayer('https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.png?apiKey=' + encodeURIComponent(k), { maxZoom: 14, maxNativeZoom: 14, attribution: '© openAIP' }).addTo(map);
+    aip.on('tileload', function () { okT++; setChip('stAip', 'ok', 'affichée'); });
+    aip.on('tileerror', function () { if (!okT) setChip('stAip', 'ko', 'clé refusée ?'); });
+  }
+
+  var droneErr = 0, droneOk = 0;
+  function setChip(id, cls, txt) { var e = $(id); e.className = 'chip ' + cls; e.textContent = txt; }
+  drone.on('tileload', function () { droneOk++; setChip('stDrone', 'ok', 'chargée'); });
+  drone.on('tileerror', function () { droneErr++; if (!droneOk) setChip('stDrone', 'ko', 'indisponible'); });
+
+  $('lyOrtho').onchange = function () { this.checked ? (ortho.addTo(map), ortho.bringToBack()) : map.removeLayer(ortho); };
+  $('lyDrone').onchange = function () { this.checked ? drone.addTo(map) : map.removeLayer(drone); };
+  $('lyPower').onchange = function () { this.checked ? powerGroup.addTo(map) : map.removeLayer(powerGroup); };
+  $('lyProt').onchange = function () { if (this.checked) { prot.addTo(map); setChip('stProt', 'wait', 'chargement…'); } else { map.removeLayer(prot); setChip('stProt', '', 'masqués'); } };
+  $('lyAip').onchange = setAip; $('aipKey').onchange = setAip;
+
+  // ---- Recherche d'adresse (géocodeur Géoplateforme) ----
+  function search() {
+    var q = $('q').value.trim(); if (!q) return;
+    fetch('https://data.geopf.fr/geocodage/search?limit=1&q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.features || !j.features.length) { alert('Lieu introuvable'); return; }
+        var c = j.features[0].geometry.coordinates; map.setView([c[1], c[0]], 15);
+      }).catch(function () { alert('Géocodage indisponible'); });
+  }
+  $('go').onclick = search;
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
+
+  // ---- Overpass : délai max et serveurs de secours ----
+  var OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  function overpass(q) {
+    var i = 0;
+    function attempt() {
+      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 20000);
+      return fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+        .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .catch(function (e) { clearTimeout(t); i++; if (i < OVERPASS.length) return attempt(); throw e; });
+    }
+    return attempt();
+  }
+
+  // ---- Lignes électriques (OpenStreetMap via Overpass) ----
+  var powerLines = []; // GeoJSON features
+  var powerMeta = { date: null, count: 0 };
+  function loadPower() {
+    var feats = missionFeatures(), bbox;
+    if (feats.length) { // emprise du tracé + marge
+      var bb = turf.bbox(turf.buffer(turf.featureCollection(feats), Math.max(0.3, (+$('mBuf').value) / 1000 * 3), { units: 'kilometers' }));
+      bbox = [bb[1], bb[0], bb[3], bb[2]].join(',');
+    } else {
+      if (map.getZoom() < 12) { setChip('stPower', 'ko', 'zoomez (≥ 12)'); return Promise.resolve(); }
+      var b = map.getBounds(); bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(',');
+    }
+    var qry = '[out:json][timeout:25];(way["power"~"^(line|minor_line|cable)$"](' + bbox + '););out geom;';
+    setChip('stPower', 'wait', 'chargement…');
+    return overpass(qry)
+      .then(function (j) {
+        powerGroup.clearLayers(); powerLines = [];
+        (j.elements || []).forEach(function (w) {
+          if (!w.geometry) return;
+          var coords = w.geometry.map(function (p) { return [p.lon, p.lat]; });
+          var tags = w.tags || {};
+          powerLines.push({ type: 'Feature', properties: { source: 'OpenStreetMap', power: tags.power, voltage: tags.voltage || null }, geometry: { type: 'LineString', coordinates: coords } });
+          var hv = tags.power === 'line';
+          L.polyline(w.geometry.map(function (p) { return [p.lat, p.lon]; }),
+            { color: hv ? '#d4231a' : '#e08a00', weight: hv ? 3 : 2, dashArray: '6 4', interactive: true, pmIgnore: true })
+            .bindTooltip((hv ? 'Ligne' : 'Ligne MT/BT') + (tags.voltage ? ' ' + String(tags.voltage).replace(/[^0-9;]/g, '') + ' V' : '')).addTo(powerGroup);
+        });
+        powerMeta = { date: new Date().toISOString(), count: powerLines.length };
+        setChip('stPower', 'ok', powerLines.length + ' tronçons');
+      })
+      .catch(function () { powerMeta = { date: null, count: 0, error: true }; setChip('stPower', 'ko', 'Overpass indisponible'); });
+  }
+  $('btnPower').onclick = loadPower;
+
+  // ---- Obstacles ponctuels (OSM) ----
+  var obsGroup = L.layerGroup().addTo(map), obstacles = [], obsMeta = null;
+  var OBS = { tree: { nom: 'Arbre isolé', c: '#2e7d32', h: 12 }, tree_row: { nom: 'Alignement d\'arbres', c: '#558b2f', h: 12 },
+    tower: { nom: 'Pylône électrique', c: '#d4231a', h: 30 }, mast: { nom: 'Mât / antenne', c: '#6a1b9a', h: 30 },
+    comm: { nom: 'Tour de télécommunication', c: '#6a1b9a', h: 40 }, wind: { nom: 'Éolienne', c: '#00838f', h: 150 }, chimney: { nom: 'Cheminée', c: '#5d4037', h: 30 } };
+  function obsKind(t) {
+    if (t.natural === 'tree') return 'tree'; if (t.natural === 'tree_row') return 'tree_row';
+    if (t.power === 'tower') return 'tower'; if (t.power === 'generator' && t['generator:source'] === 'wind') return 'wind';
+    if (t.man_made === 'mast') return 'mast'; if (t.man_made === 'tower' && /communication/.test(t['tower:type'] || '')) return 'comm';
+    if (t.man_made === 'chimney') return 'chimney'; return null;
+  }
+  function loadObstacles() {
+    var feats = missionFeatures(), bb;
+    if (feats.length) bb = turf.bbox(turf.buffer(turf.featureCollection(feats), 0.3, { units: 'kilometers' }));
+    else if (takeoff) bb = turf.bbox(turf.buffer(turf.point([takeoff.lng, takeoff.lat]), 0.5, { units: 'kilometers' }));
+    else { setChip('stObs', 'ko', 'tracé ?'); return Promise.resolve(); }
+    var b = [bb[1], bb[0], bb[3], bb[2]].join(',');
+    var q = '[out:json][timeout:25];(node["natural"="tree"](' + b + ');way["natural"="tree_row"](' + b + ');node["power"="tower"](' + b + ');' +
+      'node["power"="generator"]["generator:source"="wind"](' + b + ');nwr["man_made"~"^(mast|tower|chimney)$"](' + b + '););out center geom tags;';
+    setChip('stObs', 'wait', 'chargement…');
+    return overpass(q).then(function (j) {
+      obstacles = [];
+      (j.elements || []).forEach(function (e) {
+        var t = e.tags || {}, k = obsKind(t); if (!k) return;
+        var h = parseFloat(String(t.height || t.est_height || '').replace(',', '.')); h = isFinite(h) && h > 0 ? h : null;
+        var geom = e.type === 'way' && e.geometry && k === 'tree_row'
+          ? { type: 'LineString', coordinates: e.geometry.map(function (p) { return [p.lon, p.lat]; }) }
+          : { type: 'Point', coordinates: [e.lon != null ? e.lon : e.center.lon, e.lat != null ? e.lat : e.center.lat] };
+        obstacles.push({ type: 'Feature', properties: { kind: k, nom: OBS[k].nom, height_m: h, source: 'OpenStreetMap' }, geometry: geom });
+      });
+      obsMeta = { date: new Date().toISOString(), count: obstacles.length };
+      renderObstacles();
+      setChip('stObs', 'ok', obstacles.length + ' obstacle(s)');
+    }).catch(function () { obsMeta = { error: true }; setChip('stObs', 'ko', 'Overpass indisponible'); });
+  }
+  function renderObstacles() {
+    obsGroup.clearLayers();
+    obstacles.forEach(function (f) {
+      var o = OBS[f.properties.kind], tip = o.nom + (f.properties.height_m ? ' · ' + f.properties.height_m + ' m' : ' · hauteur inconnue');
+      if (f.geometry.type === 'LineString') {
+        L.polyline(f.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }), { color: o.c, weight: 4, opacity: .8, pmIgnore: true }).bindTooltip(tip).addTo(obsGroup);
+      } else {
+        var sz = f.properties.kind === 'tree' ? 10 : 12;
+        L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pmIgnore: true,
+          icon: L.divIcon({ className: 'obs-icon', html: '<div style="width:100%;height:100%;border-radius:50%;background:' + o.c + '"></div>', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }) })
+          .bindTooltip(tip).addTo(obsGroup);
+      }
+    });
+  }
+  $('btnObs').onclick = loadObstacles;
+  $('lyObs').onchange = function () { this.checked ? obsGroup.addTo(map) : map.removeLayer(obsGroup); };
+
+  // ---- Bâtiments BD TOPO (WFS Géoplateforme) ----
+  var buildings = [], batiMeta = null;
+  function loadBuildings() {
+    var feats = missionFeatures();
+    if (!feats.length && !takeoff) { setChip('stBati', 'ko', 'tracé ?'); return Promise.resolve(); }
+    var base = feats.length ? turf.featureCollection(feats) : turf.point([takeoff.lng, takeoff.lat]);
+    var bb = turf.bbox(turf.buffer(base, 0.25, { units: 'kilometers' }));
+    var u = 'https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:batiment' +
+      '&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326&COUNT=4000&BBOX=' + [bb[1], bb[0], bb[3], bb[2]].join(',') + ',urn:ogc:def:crs:EPSG::4326';
+    setChip('stBati', 'wait', 'chargement…');
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 25000);
+    return fetch(u, { signal: ctl.signal }).then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      var fs = (j.features || []).filter(function (f) { return f.geometry; }).map(function (f) { return { type: 'Feature', properties: f.properties || {}, geometry: f.geometry }; });
+      // Ordre des axes : on remet en longitude, latitude si le service renvoie latitude, longitude.
+      if (fs.length) {
+        var c0 = turf.coordAll(fs[0])[0];
+        if (Math.abs(c0[0] - bb[1]) < Math.abs(c0[0] - bb[0])) fs.forEach(function (f) { turf.coordEach(f, function (c) { var x = c[0]; c[0] = c[1]; c[1] = x; }); });
+      }
+      buildings = fs.map(function (f) {
+        var p = f.properties || {}, h = +p.hauteur;
+        var known = isFinite(h) && h > 0;
+        if (!known) h = p.nombre_d_etages ? +p.nombre_d_etages * 3 : 6;
+        return { type: 'Feature', properties: { h: Math.round(h * 10) / 10, known: known, usage: p.usage_1 || '' }, geometry: f.geometry };
+      });
+      batiMeta = { date: new Date().toISOString(), count: buildings.length, source: 'IGN BD TOPO' };
+      setChip('stBati', 'ok', buildings.length + ' bâtiment(s)');
+      if (m3 && m3.loaded()) pushData(false);
+    }).catch(function () { clearTimeout(t); batiMeta = { error: true }; setChip('stBati', 'ko', 'indisponibles'); });
+  }
+  $('btnBati').onclick = loadBuildings;
+
+  // ---- Hôpital avec urgences le plus proche (OSM) ----
+  var hospital = null;
+  function loadHospital() {
+    var o = aeroOrigin(), box = $('hospBox'); box.style.display = 'block'; box.textContent = 'Recherche…';
+    var q = '[out:json][timeout:25];nwr["amenity"="hospital"](around:40000,' + o[0] + ',' + o[1] + ');out center tags;';
+    return overpass(q).then(function (j) {
+      var op = turf.point([o[1], o[0]]);
+      var list = (j.elements || []).map(function (e) {
+        var lat = e.lat || (e.center && e.center.lat), lon = e.lon || (e.center && e.center.lon), t = e.tags || {};
+        if (lat == null) return null;
+        return { name: t.name || 'Hôpital', emergency: t.emergency === 'yes', phone: t.phone || t['contact:phone'] || null, lat: lat, lon: lon,
+          dist_km: Math.round(turf.distance(op, turf.point([lon, lat])) * 10) / 10 };
+      }).filter(Boolean).sort(function (a, b) { return a.dist_km - b.dist_km; });
+      var urg = list.filter(function (h) { return h.emergency; });
+      hospital = (urg[0] || list[0]) || null;
+      if (!hospital) { box.textContent = 'Aucun hôpital trouvé dans 40 km.'; return; }
+      box.innerHTML = '<b>' + esc(hospital.name) + '</b> <span class="chip">' + hospital.dist_km + ' km à vol d\'oiseau</span>' +
+        '<div class="sub" style="margin:0">' + (hospital.emergency ? 'Urgences indiquées dans OSM' : 'Service d\'urgences non renseigné dans OSM : à vérifier') +
+        (hospital.phone ? ' · ' + esc(hospital.phone) : '') + '<br>' + coordTxt(hospital) + '</div>' +
+        '<div class="sub" style="margin:4px 0 0">En cas d\'accident, appelez le 112 (ou le 15).</div>';
+      L.marker([hospital.lat, hospital.lon], { pmIgnore: true, icon: L.divIcon({ className: 'aero-icon', html: '+', iconSize: [18, 18], iconAnchor: [9, 9] }) })
+        .bindTooltip(hospital.name).addTo(aeroGroup);
+    }).catch(function () { box.textContent = 'Serveurs OSM indisponibles pour le moment. Réessayez dans quelques minutes.'; });
+  }
+  $('btnHosp').onclick = loadHospital;
+
+  // ---- Éphémérides (SunCalc) et activité géomagnétique (NOAA SWPC) ----
+  var sunInfo = null, kpInfo = null;
+  function hm(d) { return d && !isNaN(d) ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '–'; }
+  function renderSun() {
+    if (typeof SunCalc === 'undefined') return;
+    var c = takeoff ? { lat: takeoff.lat, lng: takeoff.lng } : map.getCenter(), t = SunCalc.getTimes(new Date(), c.lat, c.lng);
+    sunInfo = { date: new Date().toISOString().slice(0, 10), aube_civile: hm(t.dawn), lever: hm(t.sunrise), coucher: hm(t.sunset), crepuscule_civil: hm(t.dusk) };
+    var b = $('sunBox'); b.style.display = 'block';
+    b.innerHTML = '<b>Éphémérides du jour</b> (heure locale de l\'appareil)<br>Aube civile ' + sunInfo.aube_civile + ' · lever ' + sunInfo.lever +
+      ' · coucher ' + sunInfo.coucher + ' · crépuscule civil ' + sunInfo.crepuscule_civil;
+  }
+  function loadKp() {
+    var b = $('kpBox'); b.style.display = 'block'; b.textContent = 'Indice Kp…';
+    return fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      var rows = Array.isArray(j[0]) ? j.slice(1).map(function (r) { return { t: r[0], kp: +r[1], obs: r[2] }; }) : j.map(function (r) { return { t: r.time_tag, kp: +r.kp, obs: r.observed }; });
+      var now = Date.now(), next = rows.filter(function (r) { var d = Date.parse(String(r.t).replace(' ', 'T') + 'Z'); return d >= now - 3 * 3600e3 && d <= now + 24 * 3600e3; });
+      var max = next.length ? Math.max.apply(null, next.map(function (r) { return r.kp; })) : null;
+      kpInfo = { max_24h: max, fetched: new Date().toISOString() };
+      var lvl = max == null ? '' : max >= 5 ? 'ko' : max >= 4 ? 'att' : 'ok';
+      b.innerHTML = '<b>Activité géomagnétique</b> <span class="st ' + lvl + '">Kp max 24 h : ' + (max == null ? '–' : max.toFixed(1)) + '</span>' +
+        '<div class="sub" style="margin:2px 0 0">À partir de Kp 5 (tempête), le positionnement satellite peut être dégradé. Source : NOAA SWPC.</div>';
+    }).catch(function () { kpInfo = null; b.innerHTML = '<b>Activité géomagnétique</b><div class="sub" style="margin:0">Indice Kp non lisible depuis cette page : <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener">consulter la NOAA</a>.</div>'; });
+  }
+
+  // ---- Météo (Open-Meteo) ----
+  var lastMeteo = null;
+  var lastTrend = null;
+  function loadTrend() {
+    var c = takeoff ? { lat: takeoff.lat, lng: takeoff.lng } : map.getCenter();
+    var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat.toFixed(4) + '&longitude=' + c.lng.toFixed(4) +
+      '&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max' +
+      '&wind_speed_unit=kmh&timezone=auto&forecast_days=16';
+    var box = $('meteo'); box.style.display = 'block'; box.textContent = 'Chargement…';
+    return fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      var d = j.daily, gust = +$('mGust').value, days = [], rows = '';
+      var jours = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+      for (var k = 0; k < d.time.length; k++) {
+        var g = d.wind_gusts_10m_max[k], pp = d.precipitation_probability_max[k];
+        var lvl = (g > gust || pp >= 60) ? 'ko' : (g > gust * 0.8 || pp >= 40) ? 'att' : 'ok';
+        days.push({ date: d.time[k], tmin: d.temperature_2m_min[k], tmax: d.temperature_2m_max[k], pp: pp, wmax: d.wind_speed_10m_max[k], gmax: g, niveau: lvl });
+        var dt = new Date(d.time[k] + 'T12:00');
+        rows += '<tr><td><span class="st ' + lvl + '">' + jours[dt.getDay()] + ' ' + d.time[k].slice(8, 10) + '/' + d.time[k].slice(5, 7) + '</span></td><td>' +
+          Math.round(d.temperature_2m_min[k]) + '/' + Math.round(d.temperature_2m_max[k]) + '°</td><td>' + (pp == null ? '–' : pp + '%') + '</td><td>' +
+          Math.round(d.wind_speed_10m_max[k]) + '</td><td class="' + (g > gust ? 'bad' : '') + '">' + Math.round(g) + '</td></tr>';
+      }
+      lastTrend = { lat: c.lat, lng: c.lng, fetched: new Date().toISOString(), gustThreshold: gust, days: days };
+      box.innerHTML = '<table><tr><th>Jour</th><th>T min/max</th><th>Pluie</th><th>Vent max</th><th>Rafales</th></tr>' + rows + '</table>' +
+        '<div class="sub">km/h. Vert : favorable, orange : à surveiller, rouge : défavorable (seuil rafales ' + gust + ' km/h). Au-delà de 7 jours, la fiabilité baisse nettement : c\'est une tendance pour planifier, pas une prévision de vol. Source : Open-Meteo.</div>';
+    }).catch(function () { box.textContent = 'Météo indisponible.'; });
+  }
+  function loadMeteo(mode) {
+    if (mode === 'd15' || (mode === undefined && $('meteoMode').value === 'd15')) return loadTrend();
+    var c = takeoff ? { lat: takeoff.lat, lng: takeoff.lng } : map.getCenter();
+    var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat.toFixed(4) + '&longitude=' + c.lng.toFixed(4) +
+      '&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_speed_120m,wind_gusts_10m,visibility' +
+      '&daily=sunrise,sunset&wind_speed_unit=kmh&timezone=auto&forecast_days=2';
+    var box = $('meteo'); box.style.display = 'block'; box.textContent = 'Chargement…';
+    return fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      var h = j.hourly, now = new Date(), gust = +$('mGust').value;
+      var rows = '', start = 0;
+      for (var i = 0; i < h.time.length; i++) { if (new Date(h.time[i]) >= now) { start = i; break; } }
+      var picked = [];
+      for (var k = start; k < Math.min(start + 12, h.time.length); k++) {
+        var bad = h.wind_gusts_10m[k] > gust || h.precipitation_probability[k] >= 50;
+        picked.push({ t: h.time[k], temp: h.temperature_2m[k], pp: h.precipitation_probability[k], w10: h.wind_speed_10m[k], w120: h.wind_speed_120m[k], g: h.wind_gusts_10m[k], vis: h.visibility[k] });
+        rows += '<tr><td>' + h.time[k].slice(11, 16) + '</td><td>' + Math.round(h.temperature_2m[k]) + '°</td><td>' + h.precipitation_probability[k] + '%</td><td>' +
+          Math.round(h.wind_speed_10m[k]) + '</td><td>' + Math.round(h.wind_speed_120m[k]) + '</td><td class="' + (h.wind_gusts_10m[k] > gust ? 'bad' : '') + '">' + Math.round(h.wind_gusts_10m[k]) + '</td></tr>';
+      }
+      lastMeteo = { lat: c.lat, lng: c.lng, fetched: new Date().toISOString(), sunrise: j.daily.sunrise[0], sunset: j.daily.sunset[0], hours: picked, gustThreshold: gust };
+      box.innerHTML = '<div>Lever ' + j.daily.sunrise[0].slice(11, 16) + ' · coucher ' + j.daily.sunset[0].slice(11, 16) + '</div>' +
+        '<table><tr><th>Heure</th><th>T</th><th>Pluie</th><th>Vent 10 m</th><th>Vent 120 m</th><th>Rafales</th></tr>' + rows + '</table>' +
+        '<div class="sub">' + (takeoff ? 'Au point de décollage. ' : 'Au centre de la carte. ') + 'km/h, rafales en rouge au-dessus de ' + gust + ' km/h. Source : Open-Meteo (modèle, pas une observation).</div>';
+    }).catch(function () { box.textContent = 'Météo indisponible.'; });
+  }
+  $('btnMeteo').onclick = function () { loadMeteo(); renderSun(); loadKp(); };
+  $('meteoMode').onchange = function () { loadMeteo(); };
+
+  // ---- Dessin (Leaflet-Geoman) ----
+  map.pm.addControls({ position: 'topleft', drawCircleMarker: false, drawText: true, cutPolygon: false, rotateMode: false });
+  map.pm.setLang('fr');
+  map.on('pm:create', function (e) { e.layer.options.pmIgnore = false; });
+
+  function drawnLayers() {
+    var out = [];
+    map.eachLayer(function (l) {
+      if (l.pm && l.pm._shape && l !== map && !l._pmTempLayer && (l instanceof L.Path || l instanceof L.Marker) && l.toGeoJSON) {
+        if (powerGroup.hasLayer(l) || haloGroup.hasLayer(l) || aeroGroup.hasLayer(l) || obsGroup.hasLayer(l) || riskGroup.hasLayer(l) || l === takeoffMarker) return;
+        out.push(l);
+      }
+    });
+    return out;
+  }
+  function layerToFeature(l) {
+    var f = l.toGeoJSON();
+    f.properties = f.properties || {};
+    f.properties.shape = l.pm._shape;
+    try { if (l.pm._shape === 'Text') f.properties.text = l.pm.getText(); } catch (e) {}
+    if (l instanceof L.Circle) { f.properties.radius_m = Math.round(l.getRadius()); }
+    return f;
+  }
+
+  // ---- Point de décollage ----
+  var takeoff = null, takeoffMarker = null;
+  var toIcon = L.divIcon({ className: 'to-icon', html: 'D', iconSize: [20, 20], iconAnchor: [10, 10] });
+  function setTakeoff(lat, lng) {
+    if (takeoffMarker) map.removeLayer(takeoffMarker);
+    takeoffMarker = L.marker([lat, lng], { icon: toIcon, draggable: true, pmIgnore: true, zIndexOffset: 1000 })
+      .bindTooltip('Point de décollage').addTo(map);
+    takeoffMarker.on('dragend', function () { var p = takeoffMarker.getLatLng(); setTakeoff(p.lat, p.lng); });
+    takeoff = { lat: lat, lng: lng, alt_m: null, alt_source: null };
+    renderTakeoff();
+    // Altitude du sol : service de calcul altimétrique de la Géoplateforme (RGE ALTI).
+    fetch('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?lon=' + lng.toFixed(6) + '&lat=' + lat.toFixed(6) + '&resource=ign_rge_alti_wld&zonly=true')
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        var z = j.elevations && j.elevations[0]; z = typeof z === 'object' ? z.z : z;
+        if (typeof z === 'number' && z > -1000 && takeoff && takeoff.lat === lat) { takeoff.alt_m = Math.round(z * 10) / 10; takeoff.alt_source = 'IGN RGE ALTI'; renderTakeoff(); }
+      }).catch(function () { if (takeoff) { takeoff.alt_source = 'indisponible'; renderTakeoff(); } });
+  }
+  function takeoffMaxDist() { // distance max entre le décollage et le volume (utile pour la vue directe)
+    if (!takeoff) return null;
+    var o = turf.point([takeoff.lng, takeoff.lat]), d = 0;
+    missionFeatures().forEach(function (f) { turf.coordEach(f, function (c) { d = Math.max(d, turf.distance(o, turf.point(c), { units: 'kilometers' }) * 1000); }); });
+    return d ? Math.round(d) : null;
+  }
+  function renderTakeoff() {
+    var b = $('toBox');
+    if (!takeoff) { b.style.display = 'none'; $('btnTO').textContent = 'Pointer le point de décollage'; return; }
+    var d = takeoffMaxDist();
+    b.style.display = 'block';
+    b.innerHTML = '<b>Décollage</b> ' + takeoff.lat.toFixed(5) + ', ' + takeoff.lng.toFixed(5) +
+      '<br>Altitude sol : ' + (takeoff.alt_m !== null ? takeoff.alt_m + ' m (' + takeoff.alt_source + ')' : (takeoff.alt_source === 'indisponible' ? 'indisponible' : 'calcul…')) +
+      (d ? '<br>Point du tracé le plus éloigné : ' + d + ' m' : '') +
+      '<div class="sub noprint">Déplaçable à la souris.</div>';
+    $('btnTO').textContent = 'Déplacer le point de décollage';
+  }
+  $('btnTO').onclick = function () {
+    document.body.classList.add('picking');
+    $('btnTO').textContent = 'Cliquez sur la carte…';
+    map.once('click', function (e) { document.body.classList.remove('picking'); setTakeoff(e.latlng.lat, e.latlng.lng); });
+  };
+  map.on('pm:create pm:edit pm:remove', function () { if (takeoff) renderTakeoff(); });
+
+  // ---- Aérodromes (OSM) et METAR (aviationweather.gov) ----
+  var aeroGroup = L.layerGroup().addTo(map), aeroList = [], aeroMeta = null;
+  function esc2(t) { return esc(t == null ? '' : t); }
+  var WX = { RA: 'pluie', DZ: 'bruine', SN: 'neige', SG: 'neige en grains', GR: 'grêle', GS: 'grésil', PL: 'granules de glace', UP: 'précipitation inconnue',
+    BR: 'brume', FG: 'brouillard', HZ: 'brume sèche', FU: 'fumée', SA: 'sable', DU: 'poussière', VA: 'cendres', SQ: 'grains', FC: 'trombe', PO: 'tourbillons de poussière', SS: 'tempête de sable', DS: 'tempête de poussière' };
+  var WXD = { SH: 'averses de', TS: 'orage', FZ: 'se congelant', BL: 'chasse-', DR: 'chasse basse', MI: 'mince', BC: 'bancs de', PR: 'partiel', VC: 'au voisinage :' };
+  var CLD = { FEW: 'quelques nuages', SCT: 'nuages épars', BKN: 'nuageux', OVC: 'couvert' };
+  // Décodage METAR en français (cas courants ; le texte brut fait foi).
+  function decodeMetar(raw) {
+    var t = raw.trim().split(/\s+/), out = [], i = 0;
+    if (/^(METAR|SPECI)$/.test(t[i])) i++;
+    out.push('Station ' + t[i++]);
+    var m = /^(\d{2})(\d{2})(\d{2})Z$/.exec(t[i] || '');
+    if (m) { out.push('Observé le ' + m[1] + ' à ' + m[2] + ':' + m[3] + ' UTC'); i++; }
+    for (; i < t.length; i++) {
+      var w = t[i];
+      if (w === 'AUTO') { out.push('Observation automatique'); continue; }
+      if (w === 'COR') { out.push('Message corrigé'); continue; }
+      if (/^(NOSIG|BECMG|TEMPO|RMK)$/.test(w)) {
+        out.push(w === 'NOSIG' ? 'Pas d\'évolution significative prévue' : w === 'RMK' ? 'Remarques : ' + t.slice(i + 1).join(' ') : 'Tendance (' + (w === 'BECMG' ? 'devenant' : 'temporairement') + ') : ' + t.slice(i + 1).join(' '));
+        break;
+      }
+      if ((m = /^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/.exec(w))) {
+        var k = m[4] === 'KT' ? 1.852 : 3.6, f = Math.round(+m[2] * k), g = m[3] ? Math.round(+m[3] * k) : null;
+        if (+m[2] === 0) { out.push('Vent calme'); continue; }
+        out.push('Vent ' + (m[1] === 'VRB' ? 'variable' : 'du ' + m[1] + '°') + ', ' + (+m[2]) + ' ' + (m[4] === 'KT' ? 'kt' : 'm/s') + ' (' + f + ' km/h)' + (g ? ', rafales ' + g + ' km/h' : ''));
+        continue;
+      }
+      if ((m = /^(\d{3})V(\d{3})$/.exec(w))) { out.push('Direction variable entre ' + m[1] + '° et ' + m[2] + '°'); continue; }
+      if (w === 'CAVOK') { out.push('CAVOK : visibilité ≥ 10 km, pas de nuage significatif, pas de phénomène'); continue; }
+      if ((m = /^(\d{4})(NDV)?$/.exec(w))) { out.push('Visibilité ' + (m[1] === '9999' ? '10 km ou plus' : (+m[1] >= 5000 ? (+m[1] / 1000) + ' km' : (+m[1]) + ' m'))); continue; }
+      if ((m = /^R(\d{2}[LCR]?)\/([PM]?\d{4})/.exec(w))) { out.push('Portée visuelle piste ' + m[1] + ' : ' + m[2].replace(/^P/, '> ').replace(/^M/, '< ').replace(/(^|\s)0+(\d)/, '$1$2') + ' m'); continue; }
+      if ((m = /^(FEW|SCT|BKN|OVC)(\d{3})(CB|TCU|\/\/\/)?$/.exec(w))) {
+        var ft = +m[2] * 100; out.push(CLD[m[1]] + ' à ' + ft + ' ft (' + Math.round(ft * 0.3048) + ' m)' + (m[3] === 'CB' ? ', cumulonimbus' : m[3] === 'TCU' ? ', cumulus bourgeonnants' : '')); continue;
+      }
+      if ((m = /^VV(\d{3}|\/\/\/)$/.exec(w))) { out.push('Ciel invisible, visibilité verticale ' + (m[1] === '///' ? 'inconnue' : (+m[1] * 100) + ' ft')); continue; }
+      if (/^(NSC|NCD|SKC|CLR)$/.test(w)) { out.push('Pas de nuage significatif'); continue; }
+      if ((m = /^(M?\d{2})\/(M?\d{2})?$/.exec(w))) {
+        var tc = +m[1].replace('M', '-'), td = m[2] ? +m[2].replace('M', '-') : null;
+        out.push('Température ' + tc + ' °C' + (td !== null ? ', point de rosée ' + td + ' °C' + (tc - td <= 2 ? ' (air proche de la saturation : brume ou givrage possibles)' : '') : ''));
+        continue;
+      }
+      if ((m = /^Q(\d{4})$/.exec(w))) { out.push('QNH ' + (+m[1]) + ' hPa'); continue; }
+      if ((m = /^A(\d{4})$/.exec(w))) { out.push('Altimètre ' + (m[1] / 100) + ' inHg'); continue; }
+      if ((m = /^(-|\+|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ)?)((?:RA|DZ|SN|SG|GR|GS|PL|UP|BR|FG|HZ|FU|SA|DU|VA|SQ|FC|PO|SS|DS)+)$/.exec(w))) {
+        var pl = m[2] === 'SH', inten = m[1] === '-' ? (pl ? 'faibles ' : 'faible ') : m[1] === '+' ? (pl ? 'fortes ' : 'fort ') : m[1] === 'VC' ? 'au voisinage : ' : '';
+        var ph = (m[3].match(/../g) || []).map(function (c) { return WX[c]; }).join(' et ');
+        out.push('Temps présent : ' + inten + (m[2] ? WXD[m[2]] + ' ' : '') + ph); continue;
+      }
+      if (/^RE/.test(w)) { out.push('Temps récent : ' + w.slice(2)); continue; }
+      if (/^WS/.test(w)) { out.push('Cisaillement de vent signalé'); continue; }
+      out.push('« ' + w + ' » non décodé');
+    }
+    return out;
+  }
+  function aeroOrigin() { if (takeoff) return [takeoff.lat, takeoff.lng]; var c = map.getCenter(); return [c.lat, c.lng]; }
+  function metarLink(icao) { return 'https://aviationweather.gov/api/data/metar?format=raw&ids=' + icao; }
+  function fetchMetar(ids) { // tentative directe : souvent refusée par le navigateur (CORS), sans gravité
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 8000);
+    return fetch('https://aviationweather.gov/api/data/metar?format=json&ids=' + ids.join(','), { signal: ctl.signal })
+      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function dms(v, pos, neg) { var a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), s2 = Math.round(((a - d) * 60 - m) * 60);
+    if (s2 === 60) { s2 = 0; m++; } if (m === 60) { m = 0; d++; } return d + '°' + String(m).padStart(2, '0') + '′' + String(s2).padStart(2, '0') + '″' + (v >= 0 ? pos : neg); }
+  function coordTxt(a) { return a.lat.toFixed(5) + ', ' + a.lon.toFixed(5) + ' (' + dms(a.lat, 'N', 'S') + ' ' + dms(a.lon, 'E', 'O') + ')'; }
+  function loadAero() {
+    var o = aeroOrigin(), R = Math.min(80, Math.max(5, +$('aeroR').value || 25)) * 1000;
+    var box = $('aeroBox'); box.style.display = 'block'; box.textContent = 'Recherche des aérodromes (OSM)…';
+    var qry = '[out:json][timeout:25];(nwr["aeroway"~"^(aerodrome|airstrip|heliport)$"](around:' + R + ',' + o[0] + ',' + o[1] + '););out center tags;';
+    overpass(qry)
+      .then(function (j) {
+        var op = turf.point([o[1], o[0]]);
+        aeroList = (j.elements || []).map(function (e) {
+          var lat = e.lat || (e.center && e.center.lat), lon = e.lon || (e.center && e.center.lon), tg = e.tags || {};
+          if (lat == null) return null;
+          var icao = /^[A-Z]{4}$/.test(tg.icao || '') ? tg.icao : null;
+          return { name: tg.name || 'Sans nom', icao: icao, type: tg.aeroway, lat: lat, lon: lon,
+            dist_km: Math.round(turf.distance(op, turf.point([lon, lat])) * 10) / 10, metar: null, decoded: null };
+        }).filter(Boolean).sort(function (a, b) { return a.dist_km - b.dist_km; });
+        var ids = aeroList.filter(function (a) { return a.icao; }).map(function (a) { return a.icao; }).slice(0, 20);
+        aeroMeta = { origin: o, radius_km: R / 1000, fetched: new Date().toISOString(), metar_status: ids.length ? 'en cours' : 'aucun code OACI' };
+        renderAero();
+        if (!ids.length) return;
+        fetchMetar(ids).then(function (arr) {
+          (arr || []).forEach(function (mt) {
+            var a = aeroList.find(function (x) { return x.icao === mt.icaoId; });
+            if (a && mt.rawOb) { a.metar = mt.rawOb; a.decoded = decodeMetar(mt.rawOb); }
+          });
+          aeroMeta.metar_status = 'reçu';
+          renderAero();
+        }).catch(function () {
+          aeroMeta.metar_status = 'bloqué';
+          renderAero();
+        });
+      })
+      .catch(function () { box.textContent = 'Serveurs OSM indisponibles pour le moment. Réessayez dans quelques minutes.'; });
+  }
+  function renderAero() {
+    aeroGroup.clearLayers();
+    var types = { aerodrome: 'Aérodrome', airstrip: 'Piste / ULM', heliport: 'Hélistation' };
+    aeroList.forEach(function (a) {
+      var ic = L.divIcon({ className: 'aero-icon' + (a.metar ? ' mt' : ''), html: a.type === 'heliport' ? 'H' : '✈', iconSize: [18, 18], iconAnchor: [9, 9] });
+      L.marker([a.lat, a.lon], { icon: ic, pmIgnore: true })
+        .bindPopup('<b>' + esc2(a.name) + '</b>' + (a.icao ? ' (' + a.icao + ')' : '') + '<br>' + types[a.type] + ' · ' + a.dist_km + ' km<br>' + coordTxt(a) +
+          (a.metar ? '<div class="metar">' + esc2(a.metar) + '</div>' + a.decoded.map(esc2).join('<br>') : ''), { maxWidth: 320 })
+        .addTo(aeroGroup);
+    });
+    var st = aeroMeta.metar_status;
+    var head = '<div class="sub">' + aeroList.length + ' aérodrome(s) dans ' + aeroMeta.radius_km + ' km autour ' + (takeoff ? 'du décollage' : 'du centre de la carte') + '. Source : OpenStreetMap.</div>' +
+      (st === 'bloqué' ? '<div class="sub">METAR : la page ne peut pas les lire directement depuis le navigateur. Le lien de chaque station ouvre le message officiel.</div>' : '');
+    var list = aeroList.slice(0, 15).map(function (a) {
+      return '<div class="aero"><b>' + esc2(a.name) + '</b>' + (a.icao ? ' · ' + a.icao : '') + ' <span class="chip">' + a.dist_km + ' km</span>' +
+        '<div class="sub" style="margin:0">' + types[a.type] + ' · ' + coordTxt(a) + '</div>' +
+        (a.metar ? '<div class="metar">' + esc2(a.metar) + '</div><div style="font-size:12px">' + a.decoded.map(esc2).join('<br>') + '</div>'
+          : a.icao && st === 'reçu' ? '<div class="sub" style="margin:0">Pas de METAR publié pour cette station.</div>'
+          : a.icao ? '<div class="sub" style="margin:0"><a href="' + metarLink(a.icao) + '" target="_blank" rel="noopener">METAR ' + a.icao + ' (accès externe)</a></div>' : '') + '</div>';
+    }).join('');
+    $('aeroBox').innerHTML = head + (list || 'Aucun aérodrome trouvé.') +
+      '<div class="sub">METAR : NOAA aviationweather.gov, accès externe. Quand il s\'affiche ici, le décodage est indicatif : le message brut fait foi.</div>';
+  }
+  $('btnAero').onclick = loadAero;
+
+  // ---- Scénarios d'exploitation (à vérifier sur les textes en vigueur) ----
+  var SCEN = {
+    A1: { nom: 'Ouverte A1', dist: null,
+      points: ['Drone de classe C0/C1 (ou < 250 g) avec identification de classe.', 'Survol de personnes isolées possible, jamais de rassemblement.', 'Vue directe permanente (VLOS), hauteur max 120 m.', 'Éviter le survol de personnes non impliquées.'] },
+    A2: { nom: 'Ouverte A2', dist: 30,
+      points: ['Drone de classe C2, certificat de télépilote A2 requis.', 'Distance horizontale aux personnes non impliquées : 30 m (5 m en mode basse vitesse selon conditions).', 'Aucun survol de personnes non impliquées.', 'Vue directe permanente, hauteur max 120 m.'] },
+    A3: { nom: 'Ouverte A3', dist: 150,
+      points: ['Hors zones résidentielles, commerciales, industrielles et de loisirs : 150 m d\'éloignement.', 'Au moins 50 m des personnes non impliquées, aucun survol.', 'Vue directe permanente, hauteur max 120 m.', 'Drone de classe C2/C3/C4 ou ancien drone < 25 kg.'] },
+    STS01: { nom: 'Spécifique STS-01', dist: null,
+      points: ['Vue directe (VLOS) au-dessus d\'une zone au sol contrôlée, en milieu peuplé.', 'Drone avec marquage de classe C5 attendu.', 'Déclaration d\'exploitation et formation de télépilote spécifiques à vérifier.', 'Hauteur max 120 m, zone au sol contrôlée à définir et signaliser.'] },
+    STS02: { nom: 'Spécifique STS-02', dist: null,
+      points: ['Hors vue directe (BVLOS), jusqu\'à 2 km, zone au sol contrôlée en milieu peu peuplé.', 'Drone avec marquage de classe C6 attendu.', 'Observateurs de l\'espace aérien selon les conditions du scénario.', 'Déclaration d\'exploitation et formation spécifiques à vérifier.'] }
+  };
+  var haloGroup = L.layerGroup().addTo(map);
+  var lastA3 = null, lastA3Polys = [];
+  var CLASS_SCEN = { C0: ['A1', 'A3'], C1: ['A1', 'A3'], C2: ['A2', 'A3'], C3: ['A3'], C4: ['A3'], L250: ['A1', 'A3'], L25: ['A3'], C5: ['STS01'], C6: ['STS02'] };
+  function fillScen(keep) {
+    var allowed = CLASS_SCEN[$('mClass').value] || ['A3'], cur = keep || $('mScen').value;
+    $('mScen').innerHTML = allowed.map(function (k) { return '<option value="' + k + '">' + SCEN[k].nom + '</option>'; }).join('');
+    $('mScen').value = allowed.indexOf(cur) >= 0 ? cur : allowed[0];
+    renderScen();
+  }
+  function scen() { return SCEN[$('mScen').value]; }
+  function renderScen() {
+    var s = scen();
+    $('scenBox').innerHTML = '<b>' + s.nom + '</b><ul style="margin:4px 0 0 16px;padding:0">' + s.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul>' +
+      '<div class="sub" style="margin-top:4px">Rappel de préparation, à confirmer sur les textes officiels.</div>';
+    $('a3Row').style.display = $('mScen').value === 'A3' ? 'flex' : 'none';
+    haloGroup.clearLayers(); lastA3 = null;
+  }
+  $('mScen').onchange = renderScen; $('mClass').onchange = function () { fillScen(); }; fillScen('A3');
+
+  function missionFeatures() {
+    return drawnLayers().map(layerToFeature).filter(function (f) { return /Polygon|LineString/.test(f.geometry.type) && f.properties.shape !== 'Text'; });
+  }
+  function checkA3() {
+    var feats = missionFeatures();
+    if (!feats.length) { $('risks').textContent = 'Dessinez d\'abord la zone ou la ligne de vol.'; return; }
+    var d = scen().dist || 150;
+    var zones = feats.map(function (f) { return turf.buffer(f, d / 1000, { units: 'kilometers' }); });
+    var bb = turf.bbox(turf.featureCollection(zones));
+    var qry = '[out:json][timeout:25];(way["landuse"~"^(residential|commercial|industrial|retail)$"](' + [bb[1], bb[0], bb[3], bb[2]].join(',') + ');' +
+      'way["leisure"~"^(park|playground|pitch|sports_centre)$"](' + [bb[1], bb[0], bb[3], bb[2]].join(',') + '););out geom;';
+    $('risks').textContent = 'Recherche des zones bâties et de loisirs (OSM)…';
+    overpass(qry)
+      .then(function (j) {
+        haloGroup.clearLayers();
+        var polys = [];
+        (j.elements || []).forEach(function (w) {
+          if (!w.geometry || w.geometry.length < 4) return;
+          var ring = w.geometry.map(function (p) { return [p.lon, p.lat]; });
+          var a = ring[0], b = ring[ring.length - 1];
+          if (a[0] !== b[0] || a[1] !== b[1]) return;
+          polys.push({ type: 'Feature', properties: { kind: (w.tags.landuse || w.tags.leisure) }, geometry: { type: 'Polygon', coordinates: [ring] } });
+        });
+        var hit = []; lastA3Polys = [];
+        zones.forEach(function (z) { L.geoJSON(z, { style: { color: '#1f3fbf', weight: 1, dashArray: '4 4', fillOpacity: 0.05 }, pmIgnore: true }).addTo(haloGroup); });
+        polys.forEach(function (p) {
+          if (zones.some(function (z) { try { return turf.booleanIntersects(z, p); } catch (e) { return false; } })) {
+            hit.push(p.properties.kind); lastA3Polys.push(p);
+            L.geoJSON(p, { style: { color: '#b3261e', weight: 2, fillOpacity: 0.25 }, pmIgnore: true }).bindTooltip('Zone ' + p.properties.kind).addTo(haloGroup);
+          }
+        });
+        lastA3 = { checked: new Date().toISOString(), distance_m: d, zones_detectees: hit.length, types: hit };
+        $('risks').innerHTML = hit.length
+          ? '<div style="color:var(--alerte)">⚠ ' + hit.length + ' zone(s) résidentielle, commerciale, industrielle ou de loisirs à moins de ' + d + ' m (en rouge). Le scénario A3 est probablement incompatible.</div>'
+          : '<div style="color:var(--ok)">✔ Aucune zone OSM de ce type à moins de ' + d + ' m. OSM peut être incomplet : à confirmer sur le terrain.</div>';
+      })
+      .catch(function () { $('risks').textContent = 'Overpass indisponible.'; });
+  }
+  $('btnA3').onclick = checkA3;
+
+  // ---- Analyse de risque ----
+  function analyse() {
+    var buf = +$('mBuf').value, alt = +$('mAlt').value, out = [];
+    out.push({ lvl: 'warn', t: 'Scénario retenu : ' + scen().nom + '.' });
+    if (!takeoff) out.push({ lvl: 'warn', t: 'Point de décollage non placé (étape 2).' });
+    else {
+      var dmax = takeoffMaxDist();
+      out.push({ lvl: 'ok', t: 'Décollage placé' + (takeoff.alt_m !== null ? ' (sol ' + takeoff.alt_m + ' m)' : '') + (dmax ? ', point le plus éloigné à ' + dmax + ' m : vérifier la vue directe.' : '.') });
+      if (powerLines.length) {
+        var tz = turf.buffer(turf.point([takeoff.lng, takeoff.lat]), (+$('mBuf').value) / 1000, { units: 'kilometers' });
+        var near = powerLines.filter(function (pl) { try { return turf.booleanIntersects(tz, pl); } catch (e) { return false; } });
+        if (near.length) out.push({ lvl: 'ko', t: 'Décollage à moins de ' + $('mBuf').value + ' m d\'une ligne électrique.' });
+      }
+    }
+    if ($('mScen').value === 'A3' && !lastA3) out.push({ lvl: 'warn', t: 'Éloignement A3 non vérifié (étape 3, zones bâties).' });
+    if (lastA3) out.push({ lvl: lastA3.zones_detectees ? 'ko' : 'ok', t: 'Éloignement ' + lastA3.distance_m + ' m : ' + lastA3.zones_detectees + ' zone(s) à proximité.' });
+    var feats = missionFeatures();
+    if (!feats.length) { $('risks').textContent = 'Aucune zone ou ligne dessinée (étape 2).'; return []; }
+    if (alt > 120) out.push({ lvl: 'ko', t: 'Hauteur saisie au-dessus de 120 m : hors cadre standard.' });
+    if (!powerLines.length) out.push(powerMeta && powerMeta.error
+      ? { lvl: 'warn', t: 'Lignes électriques : serveur OSM indisponible, analyse impossible. Réessayez dans quelques minutes.' }
+      : { lvl: 'warn', t: 'Aucune ligne électrique OSM trouvée autour du tracé (OSM peut être incomplet).' });
+    feats.forEach(function (f, i) {
+      var zone;
+      try { zone = turf.buffer(f, buf / 1000, { units: 'kilometers' }); } catch (e) { return; }
+      var hits = powerLines.filter(function (pl) { try { return turf.booleanIntersects(zone, pl); } catch (e) { return false; } });
+      if (hits.length) out.push({ lvl: 'ko', t: 'Tracé ' + (i + 1) + ' : ' + hits.length + ' tronçon(s) de ligne électrique à moins de ' + buf + ' m.' });
+      else if (powerLines.length) out.push({ lvl: 'ok', t: 'Tracé ' + (i + 1) + ' : aucune ligne OSM à moins de ' + buf + ' m (OSM peut être incomplet).' });
+    });
+    if (obsMeta && !obsMeta.error) {
+      var zoneO = feats.map(function (f) { try { return turf.buffer(f, 0.02, { units: 'kilometers' }); } catch (e) { return null; } }).filter(Boolean);
+      var inside = obstacles.filter(function (o) { return zoneO.some(function (z) { try { return turf.booleanIntersects(z, o); } catch (e) { return false; } }); });
+      if (!inside.length) out.push({ lvl: 'ok', t: 'Aucun obstacle OSM recensé dans le volume (+ 20 m). Recensement partiel : repérage terrain nécessaire.' });
+      else {
+        var parType = {}; inside.forEach(function (o) { parType[o.properties.nom] = (parType[o.properties.nom] || 0) + 1; });
+        var hauts = inside.filter(function (o) { return o.properties.height_m && o.properties.height_m >= alt - 10; });
+        out.push({ lvl: hauts.length || inside.some(function (o) { return /tower|wind|mast|comm/.test(o.properties.kind); }) ? 'ko' : 'warn',
+          t: 'Obstacles dans le volume (+ 20 m) : ' + Object.keys(parType).map(function (k) { return parType[k] + ' × ' + k.toLowerCase(); }).join(', ') +
+            (hauts.length ? ' ; ' + hauts.length + ' dépasse(nt) ou approche(nt) la hauteur max.' : '.') + ' Adapter la hauteur de retour (RTH).' });
+      }
+    } else if (obsMeta && obsMeta.error) out.push({ lvl: 'warn', t: 'Obstacles : serveur OSM indisponible.' });
+    if (batiMeta && !batiMeta.error) {
+      var inB = buildings.filter(function (b) { return feats.some(function (f) { try { return turf.booleanIntersects(f, b); } catch (e) { return false; } }); });
+      var tall = inB.filter(function (b) { return b.properties.h >= alt - 10; });
+      out.push({ lvl: tall.length ? 'ko' : inB.length ? 'warn' : 'ok', t: inB.length
+        ? inB.length + ' bâtiment(s) sous le volume, le plus haut à ' + Math.max.apply(null, inB.map(function (b) { return b.properties.h; })) + ' m' + (tall.length ? ' : ' + tall.length + ' approche(nt) ou dépasse(nt) la hauteur max.' : '.')
+        : 'Aucun bâtiment BD TOPO sous le volume.' });
+    }
+    if (kpInfo && kpInfo.max_24h != null && kpInfo.max_24h >= 4) out.push({ lvl: kpInfo.max_24h >= 5 ? 'ko' : 'warn', t: 'Activité géomagnétique : Kp ' + kpInfo.max_24h.toFixed(1) + ' dans les 24 h, positionnement satellite à surveiller.' });
+    if (hospital) out.push({ lvl: 'ok', t: 'Hôpital le plus proche : ' + hospital.name + ' à ' + hospital.dist_km + ' km.' });
+    if (aeroList.length) {
+      var a0 = aeroList[0];
+      out.push({ lvl: a0.dist_km < 10 ? 'ko' : 'warn', t: 'Aérodrome le plus proche : ' + a0.name + (a0.icao ? ' (' + a0.icao + ')' : '') + ' à ' + a0.dist_km + ' km. Vérifier les restrictions associées sur la carte officielle.' });
+    } else out.push({ lvl: 'warn', t: 'Aérodromes non recherchés (étape 3).' });
+    if (lastMeteo) {
+      var worst = Math.max.apply(null, lastMeteo.hours.map(function (h) { return h.g; }));
+      out.push({ lvl: worst > lastMeteo.gustThreshold ? 'ko' : 'ok', t: 'Rafales max sur 12 h : ' + Math.round(worst) + ' km/h (seuil ' + lastMeteo.gustThreshold + ').' });
+    } else out.push({ lvl: 'warn', t: 'Météo non chargée (étape 4).' });
+    out.push({ lvl: 'warn', t: 'Zones réglementaires : lecture visuelle de la couche UAS uniquement (pas de calcul automatique). Vérifier sur Géoportail.' });
+    $('risks').innerHTML = out.map(function (o) {
+      var c = o.lvl === 'ko' ? 'var(--alerte)' : o.lvl === 'ok' ? 'var(--ok)' : 'var(--warn)';
+      return '<div style="color:' + c + ';margin:3px 0">' + (o.lvl === 'ok' ? '✔ ' : '⚠ ') + o.t + '</div>';
+    }).join('');
+    return out;
+  }
+  function safeAnalyse() {
+    try { var r = analyse() || []; lastRisk = r; drawRiskZones(); return r; }
+    catch (e) { console.error(e); $('risks').innerHTML = '<div style="color:var(--alerte)">Erreur d\'analyse : ' + esc(e.message) + '</div>'; return []; }
+  }
+  $('btnRisk').onclick = function () {
+    if (!missionFeatures().length) { $('risks').textContent = 'Dessinez d\'abord la zone ou la ligne de vol.'; return; }
+    var todo = [];
+    if (!powerLines.length && !(powerMeta && powerMeta.error)) todo.push(loadPower());
+    if (!lastMeteo) { todo.push(loadMeteo('h12')); renderSun(); todo.push(loadKp()); }
+    if (!batiMeta) todo.push(loadBuildings());
+    if (!hospital) todo.push(loadHospital());
+    if (!obsMeta) todo.push(loadObstacles());
+    if (!todo.length) { safeAnalyse(); return; }
+    $('risks').textContent = 'Chargement des lignes électriques, des obstacles et de la météo…';
+    Promise.all(todo.map(function (p) { return Promise.resolve(p).catch(function () {}); })).then(safeAnalyse);
+  };
+
+  // ---- Export / import GeoJSON ----
+  function missionJSON() {
+    var c = map.getCenter();
+    return {
+      type: 'FeatureCollection',
+      properties: {
+        mission: $('mName').value, generated: new Date().toISOString(), tool: 'mission-drone prototype v0',
+        takeoff: takeoff ? { lat: takeoff.lat, lng: takeoff.lng, ground_alt_m: takeoff.alt_m, alt_source: takeoff.alt_source, max_distance_m: takeoffMaxDist() } : null,
+        aerodromes: aeroMeta ? { search: aeroMeta, list: aeroList.slice(0, 15) } : null,
+        drone_class: $('mClass').value, scenario_code: $('mScen').value,
+        weather_trend: lastTrend,
+        scenario: scen().nom, scenario_points: scen().points, scenario_check_a3: lastA3,
+        max_height_agl_m: +$('mAlt').value, power_line_margin_m: +$('mBuf').value,
+        map_center: [c.lng, c.lat], zoom: map.getZoom(),
+        weather: lastMeteo,
+        power_lines_loaded: powerMeta,
+        obstacles_loaded: obsMeta, buildings_loaded: batiMeta,
+        nearest_hospital: hospital, ephemerides: sunInfo, kp: kpInfo,
+        sources: ['IGN Géoplateforme (fonds, restrictions UAS DGAC)', 'OpenStreetMap / Overpass (lignes électriques)', 'Open-Meteo'],
+        disclaimer: "Aide à la préparation. Ne constitue pas un geofencing ni une autorisation. Vérifier la réglementation et les zones sur la carte officielle avant tout vol."
+      },
+      features: drawnLayers().map(layerToFeature).concat(obstacles.map(function (o) { var c = JSON.parse(JSON.stringify(o)); c.properties.role = 'obstacle'; return c; })).concat(takeoff ? [{ type: 'Feature', properties: { role: 'takeoff', name: 'Point de décollage', ground_alt_m: takeoff.alt_m }, geometry: { type: 'Point', coordinates: [takeoff.lng, takeoff.lat] } }] : [])
+    };
+  }
+  function download(name, text, type) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  $('btnGeo').onclick = function () {
+    var n = ($('mName').value || 'mission').replace(/[^\w\-]+/g, '_');
+    download(n + '.geojson', JSON.stringify(missionJSON(), null, 2), 'application/geo+json'); exported = true;
+  };
+  $('fileIn').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var g = JSON.parse(r.result);
+        if (g.properties && g.properties.mission) $('mName').value = g.properties.mission;
+        if (g.properties && CLASS_SCEN[g.properties.drone_class]) { $('mClass').value = g.properties.drone_class; fillScen(g.properties.scenario_code); }
+        if (g.properties && g.properties.max_height_agl_m) $('mAlt').value = g.properties.max_height_agl_m;
+        if (g.properties && g.properties.power_line_margin_m != null) $('mBuf').value = g.properties.power_line_margin_m;
+        $('step2').open = true;
+        var lyr = L.geoJSON(g, { filter: function (ft) {
+          if (ft.properties && ft.properties.role === 'takeoff' && ft.geometry.type === 'Point') { setTakeoff(ft.geometry.coordinates[1], ft.geometry.coordinates[0]); return false; }
+          if (ft.properties && ft.properties.role === 'obstacle') { obstacles.push(ft); obsMeta = obsMeta || { imported: true }; renderObstacles(); return false; }
+          return true;
+        }, pointToLayer: function (ft, ll) {
+          return ft.properties && ft.properties.text ? L.marker(ll, { textMarker: true, text: ft.properties.text, pmIgnore: false }) : L.marker(ll);
+        } }).addTo(map);
+        if (lyr.getLayers().length) map.fitBounds(lyr.getBounds());
+      } catch (e) { alert('GeoJSON illisible'); }
+    };
+    r.readAsText(f);
+  };
+
+  // ---- Zones de risque repérées, dessinées sur la carte 2D (et donc sur la carte du dossier) ----
+  var riskGroup = L.layerGroup().addTo(map);
+  function drawRiskZones() {
+    riskGroup.clearLayers();
+    var feats = missionFeatures(); if (!feats.length) return;
+    var alt = +$('mAlt').value, buf = +$('mBuf').value;
+    var near = feats.map(function (f) { try { return turf.buffer(f, Math.max(buf, 50) / 1000 * 2, { units: 'kilometers' }); } catch (e) { return null; } }).filter(Boolean);
+    powerLines.forEach(function (pl) {
+      if (!near.some(function (z) { try { return turf.booleanIntersects(z, pl); } catch (e) { return false; } })) return;
+      try {
+        var c = turf.buffer(pl, buf / 1000, { units: 'kilometers' });
+        L.geoJSON(c, { pmIgnore: true, interactive: false, style: { color: '#d4231a', weight: 1.5, fillColor: '#d4231a', fillOpacity: 0.18 } }).addTo(riskGroup);
+        L.geoJSON(pl, { pmIgnore: true, interactive: false, style: { color: '#d4231a', weight: 3 } }).addTo(riskGroup);
+      } catch (e) {}
+    });
+    buildings.forEach(function (b) {
+      if (b.properties.h < alt - 10) return;
+      if (!feats.some(function (f) { try { return turf.booleanIntersects(f, b); } catch (e) { return false; } })) return;
+      L.geoJSON(b, { pmIgnore: true, style: { color: '#555', weight: 2, fillColor: '#777', fillOpacity: 0.5 } }).bindTooltip('Bâtiment ' + b.properties.h + ' m').addTo(riskGroup);
+    });
+  }
+
+  // ---- État des étapes ----
+  var lastRisk = null, exported = false;
+  function setSt(n, cls, txt) { var e = $('st' + n); e.className = 'st ' + cls; e.textContent = txt; }
+  function annotations() { return drawnLayers().filter(function (l) { return l instanceof L.Marker || l.pm._shape === 'Text'; }).length; }
+  function updateSteps() {
+    var feats = missionFeatures().length;
+    setSt(0, '', '');
+    setSt(1, 'ok', $('mScen').value.replace('STS0', 'STS-0'));
+    setSt(2, takeoff && feats ? 'ok' : (takeoff || feats ? 'att' : 'todo'), takeoff && feats ? 'OK' : !takeoff && !feats ? 'à faire' : !takeoff ? 'décollage ?' : 'périmètre ?');
+    if (!lastRisk) setSt(3, 'todo', 'à faire');
+    else { var ko = lastRisk.filter(function (o) { return o.lvl === 'ko'; }).length; setSt(3, ko ? 'ko' : 'att', ko ? ko + ' alerte(s)' : 'à relire'); }
+    if (lastMeteo) { var gmax = Math.max.apply(null, lastMeteo.hours.map(function (h) { return h.g; })); setSt(4, gmax > lastMeteo.gustThreshold ? 'ko' : 'ok', gmax > lastMeteo.gustThreshold ? 'rafales' : 'OK'); }
+    else if (lastTrend) setSt(4, 'att', 'tendance');
+    else setSt(4, 'todo', 'à faire');
+    var n = annotations(); setSt(5, n ? 'ok' : '', n ? n + ' repère(s)' : 'facultatif');
+    setSt(6, exported ? 'ok' : 'todo', exported ? 'fait' : 'à faire');
+  }
+  setInterval(function () { try { updateSteps(); } catch (e) {} }, 1000);
+
+  // ---- Vue 3D (MapLibre : relief Terrarium + volumes suivant le sol + arêtes) ----
+  var m3 = null, in3d = false, edgeTimer = null;
+  function fc(arr) { return { type: 'FeatureCollection', features: arr }; }
+  function polysOf(f) { // Polygon(s) du tracé ; une ligne devient un couloir de 25 m
+    var g = f.geometry.type === 'LineString' ? turf.buffer(f, 0.025, { units: 'kilometers' }) : f;
+    if (!g || !g.geometry) return [];
+    if (g.geometry.type === 'Polygon') return [g];
+    if (g.geometry.type === 'MultiPolygon') return g.geometry.coordinates.map(function (c) { return turf.polygon(c); });
+    return [];
+  }
+  // Découpe en petites cellules : chaque cellule est posée sur le relief local,
+  // le volume suit donc la hauteur au-dessus du sol au lieu d'un plateau unique.
+  function cells(poly, b, h, kind, out) {
+    var area = turf.area(poly), size = Math.max(0.008, Math.sqrt(area / 1200) / 1000);
+    var grid = turf.squareGrid(turf.bbox(poly), size, { units: 'kilometers' });
+    var n = 0;
+    grid.features.forEach(function (c) {
+      if (n > 2500) return;
+      var part = null;
+      try { part = turf.booleanWithin(c, poly) ? c : turf.intersect(c, poly); } catch (e) {}
+      if (!part) return;
+      (part.geometry.type === 'Polygon' ? [part.geometry.coordinates] : part.geometry.coordinates).forEach(function (cc) {
+        out.push({ type: 'Feature', properties: { b: b, h: h, k: kind }, geometry: { type: 'Polygon', coordinates: cc } }); n++;
+      });
+    });
+  }
+  function rings(poly) {
+    var l = turf.polygonToLine(poly), arr = l.type === 'FeatureCollection' ? l.features : [l], res = [];
+    arr.forEach(function (f) {
+      if (f.geometry.type === 'LineString') res.push(f);
+      else f.geometry.coordinates.forEach(function (c) { res.push(turf.lineString(c)); });
+    });
+    return res;
+  }
+  function edgeWidth() { var z = m3 ? m3.getZoom() : map.getZoom(); return Math.min(8, Math.max(0.6, 0.8 * Math.pow(2, 16 - z))); }
+  // Arête horizontale = fine bande extrudée de (h - w) à h ; en pointillé, un tronçon sur deux.
+  function topEdge(poly, h, kind, dashed, w, dash, out) {
+    rings(poly).forEach(function (r) {
+      turf.lineChunk(r, dash / 1000, { units: 'kilometers' }).features.forEach(function (c, i) {
+        if (dashed && i % 2) return;
+        var p = turf.buffer(c, w / 2000, { units: 'kilometers', steps: 1 });
+        if (p && p.geometry.type === 'Polygon') out.push({ type: 'Feature', properties: { b: Math.max(0, h - w), h: h, k: kind }, geometry: p.geometry });
+      });
+    });
+  }
+  // Arête verticale = petit pilier à chaque sommet ; en pointillé, empilement de tronçons.
+  function pillars(poly, h, kind, dashed, w, out) {
+    var pts = poly.geometry.coordinates[0].slice(0, -1);
+    var step = Math.max(1, Math.ceil(pts.length / 60));
+    for (var i = 0; i < pts.length; i += step) {
+      var sq = turf.buffer(turf.point(pts[i]), w / 2000, { units: 'kilometers', steps: 1 });
+      if (!sq) continue;
+      if (!dashed) { out.push({ type: 'Feature', properties: { b: 0, h: h, k: kind }, geometry: sq.geometry }); continue; }
+      var seg = Math.max(4, h / 12);
+      for (var z = 0; z < h; z += 2 * seg) out.push({ type: 'Feature', properties: { b: z, h: Math.min(h, z + seg), k: kind }, geometry: sq.geometry });
+    }
+  }
+  function data3d() {
+    var alt = +$('mAlt').value, buf = +$('mBuf').value, mode = $('edgeStyle').value;
+    var dashed = mode === 'dash', w = edgeWidth(), dash = Math.max(4, w * 6);
+    var vol = [], edges = [], ground = [], corr = [];
+    missionFeatures().forEach(function (f) {
+      polysOf(f).forEach(function (poly) {
+        cells(poly, 0, alt, 'vol', vol);
+        rings(poly).forEach(function (r) { ground.push(r); });
+        if (mode !== 'none') {
+          topEdge(poly, alt, 'vol', dashed, w, dash, edges);
+          pillars(poly, alt, 'vol', dashed, w, edges);
+          if (alt < 120) topEdge(poly, 120, 'ceil', true, w * 0.7, dash * 1.5, edges);
+        }
+      });
+    });
+    obstacles.slice(0, 600).forEach(function (o) {
+      var h = o.properties.height_m || OBS[o.properties.kind].h, pts = o.geometry.type === 'Point' ? [o.geometry.coordinates] : o.geometry.coordinates;
+      var r = o.properties.kind === 'tree' || o.properties.kind === 'tree_row' ? Math.max(1.5, w * 1.2) : Math.max(1, w);
+      pts.forEach(function (c) { var sq = turf.buffer(turf.point(c), r / 1000, { units: 'kilometers', steps: 2 }); if (sq) edges.push({ type: 'Feature', properties: { b: 0, h: h, k: o.properties.kind === 'tree' || o.properties.kind === 'tree_row' ? 'tree' : 'obst' }, geometry: sq.geometry }); });
+    });
+    if (takeoff) {
+      var tsq = turf.buffer(turf.point([takeoff.lng, takeoff.lat]), w * 1.5 / 1000, { units: 'kilometers', steps: 2 });
+      if (tsq) edges.push({ type: 'Feature', properties: { b: 0, h: alt, k: 'to' }, geometry: tsq.geometry });
+    }
+    var nCorr = 0;
+    powerLines.slice(0, 300).forEach(function (l) {
+      try {
+        var b = turf.buffer(l, buf / 1000, { units: 'kilometers' });
+        if (!b || b.geometry.type !== 'Polygon') return;
+        corr.push({ type: 'Feature', properties: { h: alt }, geometry: b.geometry });
+        if (mode !== 'none' && nCorr < 3000) { var before = edges.length; topEdge(b, alt, 'corr', true, w * 0.7, dash * 2, edges); nCorr += edges.length - before; }
+      } catch (e) {}
+    });
+    return { vol: fc(vol), edges: fc(edges), ground: fc(ground), corr: fc(corr), lines: fc(powerLines), zones: fc(lastA3Polys), bati: fc(buildings) };
+  }
+  function pushData(recenter) {
+    var d = data3d();
+    ['vol', 'edges', 'ground', 'corr', 'lines', 'zones', 'bati'].forEach(function (k) { if (m3.getSource(k)) m3.getSource(k).setData(d[k]); });
+    if (recenter) {
+      var c = map.getCenter();
+      var ref = d.vol.features.length ? turf.center(d.vol).geometry.coordinates : takeoff ? [takeoff.lng, takeoff.lat] : [c.lng, c.lat];
+      m3.jumpTo({ center: ref, zoom: Math.max(map.getZoom() - 1, 12), pitch: 65, bearing: -20 });
+    }
+  }
+  function setAll3d() {
+    m3.setTerrain({ source: 'dem', exaggeration: +$('exag').value || 1 });
+    m3.setLayoutProperty('base-ortho', 'visibility', $('lyOrtho').checked ? 'visible' : 'none');
+    m3.setLayoutProperty('base-plan', 'visibility', $('lyOrtho').checked ? 'none' : 'visible');
+    m3.setLayoutProperty('uas', 'visibility', $('lyDrone').checked ? 'visible' : 'none');
+    pushData(true);
+  }
+  function init3d() {
+    var ign = function (l, f) { return ['https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + l + '&STYLE=normal&FORMAT=' + f + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}']; };
+    m3 = new maplibregl.Map({
+      container: 'map3d', center: [6.1757, 49.1193], zoom: 13, pitch: 65, maxPitch: 80,
+      style: { version: 8, sources: {
+        plan: { type: 'raster', tiles: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), tileSize: 256, maxzoom: 18, attribution: '© IGN' },
+        ortho: { type: 'raster', tiles: ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), tileSize: 256, maxzoom: 19, attribution: '© IGN' },
+        uasr: { type: 'raster', tiles: ign('TRANSPORTS.DRONES.RESTRICTIONS', 'image/png'), tileSize: 256, maxzoom: 18 },
+        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relief : Mapzen / AWS Terrain Tiles' }
+      }, layers: [
+        { id: 'base-plan', type: 'raster', source: 'plan' },
+        { id: 'base-ortho', type: 'raster', source: 'ortho' },
+        { id: 'uas', type: 'raster', source: 'uasr', paint: { 'raster-opacity': 0.6 } }
+      ] }
+    });
+    m3.addControl(new maplibregl.NavigationControl({ visualizePitch: true }));
+    m3.on('load', function () {
+      ['vol', 'edges', 'ground', 'corr', 'lines', 'zones', 'bati'].forEach(function (k) { m3.addSource(k, { type: 'geojson', data: fc([]) }); });
+      m3.addLayer({ id: 'bati', type: 'fill-extrusion', source: 'bati', paint: { 'fill-extrusion-color': ['case', ['get', 'known'], '#c9c4bb', '#ddd8cf'], 'fill-extrusion-opacity': 0.85, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': 0 } });
+      m3.addLayer({ id: 'zones', type: 'fill', source: 'zones', paint: { 'fill-color': '#b3261e', 'fill-opacity': 0.4 } });
+      m3.addLayer({ id: 'corr', type: 'fill-extrusion', source: 'corr', paint: { 'fill-extrusion-color': '#d4231a', 'fill-extrusion-opacity': 0.18, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': 0 } });
+      m3.addLayer({ id: 'vol', type: 'fill-extrusion', source: 'vol', paint: { 'fill-extrusion-color': '#1f3fbf', 'fill-extrusion-opacity': 0.3, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-vertical-gradient': false } });
+      m3.addLayer({ id: 'edges', type: 'fill-extrusion', source: 'edges', paint: {
+        'fill-extrusion-color': ['match', ['get', 'k'], 'vol', '#0b1f8a', 'ceil', '#6f86d9', 'corr', '#b3261e', 'to', '#1e7a3c', 'tree', '#2e7d32', 'obst', '#6a1b9a', '#000'],
+        'fill-extrusion-opacity': 0.95, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-vertical-gradient': false } });
+      m3.addLayer({ id: 'ground', type: 'line', source: 'ground', paint: { 'line-color': '#0b1f8a', 'line-width': 2.5 } });
+      m3.addLayer({ id: 'lines', type: 'line', source: 'lines', paint: { 'line-color': '#d4231a', 'line-width': 2 } });
+      setAll3d();
+      // L'épaisseur des arêtes s'adapte au zoom.
+      m3.on('zoomend', function () { clearTimeout(edgeTimer); edgeTimer = setTimeout(function () { pushData(false); }, 250); });
+    });
+  }
+  $('btn3d').onclick = function () {
+    in3d = !in3d;
+    $('map').style.display = in3d ? 'none' : 'block';
+    $('map3d').style.display = in3d ? 'block' : 'none';
+    $('btn3d').textContent = in3d ? 'Retour à la carte 2D' : 'Voir le volume de vol en 3D';
+    if (in3d) {
+      if (!m3) init3d(); else { m3.resize(); if (m3.loaded()) setAll3d(); }
+      if (!batiMeta && (missionFeatures().length || takeoff)) loadBuildings();
+    } else { map.invalidateSize(); }
+  };
+  $('exag').onchange = function () { if (m3 && m3.loaded()) m3.setTerrain({ source: 'dem', exaggeration: +$('exag').value || 1 }); };
+  $('edgeStyle').onchange = function () { if (m3 && m3.loaded()) pushData(false); };
+
+  // ---- Dossier imprimable ----
+  var CHECK = ['Zones vérifiées sur la carte officielle (Géoportail) le jour du vol', 'Restrictions temporaires (NOTAM, SIA) et éventuelles notifications ou autorisations vérifiées',
+    'Enregistrement de l\'exploitant, marquage et formation du télépilote à jour', 'Assurance responsabilité civile couvrant l\'activité',
+    'Météo du jour et METAR de l\'aérodrome le plus proche consultés', 'Batteries du drone et de la radiocommande chargées, état vérifié',
+    'Hélices, carte mémoire, mise à jour logicielle et calibrations vérifiées', 'Point de retour (RTH) et hauteur de retour réglés au-dessus des obstacles',
+    'Zone de décollage sécurisée, public tenu à distance', 'Itinéraire d\'accès et plan de repli connus'];
+  // Météo compacte : une ligne par paramètre, une colonne par heure (ou par jour).
+  function wxCompact() {
+    if (!lastMeteo) return '';
+    var H = lastMeteo.hours, g = lastMeteo.gustThreshold;
+    var row = function (lab, f, bad) { return '<tr><td>' + lab + '</td>' + H.map(function (h) { return '<td' + (bad && bad(h) ? ' class="bad"' : '') + '>' + f(h) + '</td>'; }).join('') + '</tr>'; };
+    return '<h2>Météo des 12 prochaines heures</h2><table class="wx">' +
+      row('Heure', function (h) { return h.t.slice(11, 13) + 'h'; }) +
+      row('Temp. °C', function (h) { return Math.round(h.temp); }) +
+      row('Pluie %', function (h) { return h.pp; }, function (h) { return h.pp >= 50; }) +
+      row('Vent 10 m', function (h) { return Math.round(h.w10); }) +
+      row('Vent 120 m', function (h) { return Math.round(h.w120); }) +
+      row('Rafales', function (h) { return Math.round(h.g); }, function (h) { return h.g > g; }) +
+      '</table><div class="sub" style="margin:2px 0 0">Vents en km/h, rafales signalées au-dessus de ' + g + ' km/h. Lever ' + lastMeteo.sunrise.slice(11, 16) + ', coucher ' + lastMeteo.sunset.slice(11, 16) + '. Source Open-Meteo, consultée le ' + new Date(lastMeteo.fetched).toLocaleString('fr-FR') + '.</div>';
+  }
+  function trendCompact() {
+    if (!lastTrend) return '';
+    var D = lastTrend.days, av = { ok: 'favorable', att: 'à surveiller', ko: 'défavorable' };
+    var row = function (lab, f) { return '<tr><td>' + lab + '</td>' + D.map(function (d) { return '<td>' + f(d) + '</td>'; }).join('') + '</tr>'; };
+    return '<h2>Tendance 15 jours</h2><table class="wx">' +
+      row('Jour', function (d) { return d.date.slice(8, 10) + '/' + d.date.slice(5, 7); }) +
+      row('Avis', function (d) { return '<span class="dot ' + d.niveau + '" title="' + av[d.niveau] + '"></span>'; }) +
+      row('T °C', function (d) { return Math.round(d.tmin) + '/' + Math.round(d.tmax); }) +
+      row('Pluie %', function (d) { return d.pp == null ? '–' : d.pp; }) +
+      row('Rafales', function (d) { return Math.round(d.gmax); }) +
+      '</table><div class="sub" style="margin:2px 0 0">Vert favorable, orange à surveiller, rouge défavorable. Fiabilité faible au-delà de 7 jours.</div>';
+  }
+  // Cadrage de la carte du dossier sur tout ce qui compte pour la mission.
+  function printBounds() {
+    var g = L.featureGroup();
+    drawnLayers().forEach(function (l) { g.addLayer(L.geoJSON(l.toGeoJSON())); });
+    if (takeoff) g.addLayer(L.marker([takeoff.lat, takeoff.lng]));
+    riskGroup.eachLayer(function (l) { g.addLayer(l); });
+    haloGroup.eachLayer(function (l) { g.addLayer(l); });
+    var b = g.getLayers().length ? g.getBounds() : null;
+    return b && b.isValid() ? b : null;
+  }
+  function waitTiles(ms) {
+    return new Promise(function (res) {
+      var base = $('lyOrtho').checked ? ortho : plan, done = false;
+      var fin = function () { if (!done) { done = true; res(); } };
+      base.once('load', fin); setTimeout(fin, ms);
+    });
+  }
+  var scaleCtl = null, viewBefore = null, mapHome = null;
+  function endPrint() {
+    if (!document.body.classList.contains('printing')) return;
+    document.body.classList.remove('printing');
+    var mapEl = $('map');
+    if (mapHome) mapHome.parent.insertBefore(mapEl, mapHome.next);
+    if (scaleCtl) { map.removeControl(scaleCtl); scaleCtl = null; }
+    map.invalidateSize();
+    if (viewBefore) map.setView(viewBefore.c, viewBefore.z, { animate: false });
+  }
+
+  $('btnBack').onclick = function (e) { e.stopPropagation(); endPrint(); };
+  $('btnPrint').onclick = function () {
+    var res = safeAnalyse();
+    var c = map.getCenter();
+    $('report').innerHTML =
+      '<h2>Dossier de mission</h2><div>Drone : classe ' + $('mClass').options[$('mClass').selectedIndex].text + '</div><div><b>' + esc($('mName').value) + '</b> – édité le ' + new Date().toLocaleString('fr-FR') + '</div>' +
+      '<div>Scénario : ' + scen().nom + '</div><ul>' + scen().points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul>' +
+      (takeoff ? '<div>Décollage : ' + takeoff.lat.toFixed(5) + ', ' + takeoff.lng.toFixed(5) + (takeoff.alt_m !== null ? ' · sol ' + takeoff.alt_m + ' m (IGN)' : '') + (takeoffMaxDist() ? ' · point le plus éloigné ' + takeoffMaxDist() + ' m' : '') + '</div>' : '<div>Décollage : non renseigné</div>') +
+      '<div>Centre : ' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + ' · hauteur max ' + $('mAlt').value + ' m</div>' +
+      '<h2>Points de vigilance</h2>' + res.map(function (o) { return '<div>' + (o.lvl === 'ok' ? '✔ ' : '⚠ ') + o.t + '</div>'; }).join('') +
+      wxCompact() +
+      (aeroList.length ? '<h2>Aérodromes à proximité</h2>' + aeroList.slice(0, 6).map(function (a) {
+        return '<div style="margin-bottom:6px"><b>' + esc2(a.name) + '</b>' + (a.icao ? ' (' + a.icao + ')' : '') + ' – ' + a.dist_km + ' km · ' + coordTxt(a) +
+          (a.metar ? '<div class="metar">' + esc2(a.metar) + '</div><div style="font-size:12px">' + a.decoded.map(esc2).join(' · ') + '</div>' : '') + '</div>';
+      }).join('') : '') +
+      trendCompact() +
+      (hospital ? '<h2>Sécurité</h2><div>Hôpital le plus proche : <b>' + esc(hospital.name) + '</b>, ' + hospital.dist_km + ' km · ' + coordTxt(hospital) + (hospital.phone ? ' · ' + esc(hospital.phone) : '') + '</div><div>Urgences : 112 (ou 15).</div>' : '') +
+      (sunInfo ? '<div style="margin-top:6px">Éphémérides : aube civile ' + sunInfo.aube_civile + ', lever ' + sunInfo.lever + ', coucher ' + sunInfo.coucher + ', crépuscule civil ' + sunInfo.crepuscule_civil + '.</div>' : '') +
+      (kpInfo && kpInfo.max_24h != null ? '<div>Indice Kp max sur 24 h : ' + kpInfo.max_24h.toFixed(1) + '.</div>' : '') +
+      '<h2>Check-list prévol</h2><table class="check">' + CHECK.map(function (c) { return '<tr><td>☐</td><td>' + c + '</td></tr>'; }).join('') + '</table>' +
+      '<h2>Sources</h2><div>IGN Géoplateforme (fonds, restrictions UAS DGAC, BD TOPO, altimétrie, INPN), OpenStreetMap, Open-Meteo, NOAA (METAR, indice Kp)' + (aip ? ', openAIP' : '') + '.</div>' +
+      '<div style="margin-top:14px;font-size:11px;color:#555;border-top:1px solid #ccc;padding-top:6px">Préparé avec l\'outil open source de HD DESIGNERS (damienhanser.com). Ce dossier est établi par le télépilote sous sa responsabilité ; il ne constitue ni une analyse réalisée par HD DESIGNERS, ni une autorisation de vol.</div>';
+    exported = true;
+    // Carte du dossier : cartouche, échelle, cadrage, puis impression quand les tuiles sont chargées.
+    $('pCart').innerHTML = '<b>' + esc($('mName').value) + '</b><br>' + scen().nom + ' · drone ' + $('mClass').value + ' · hauteur max ' + $('mAlt').value + ' m' +
+      (takeoff ? '<br>Décollage ' + takeoff.lat.toFixed(5) + ', ' + takeoff.lng.toFixed(5) + (takeoff.alt_m !== null ? ' · sol ' + takeoff.alt_m + ' m' : '') : '') +
+      '<br>Édité le ' + new Date().toLocaleString('fr-FR');
+    viewBefore = { c: map.getCenter(), z: map.getZoom() };
+    var mapEl = $('map'); mapHome = { parent: mapEl.parentNode, next: mapEl.nextSibling };
+    document.body.insertBefore(mapEl, document.body.firstChild); // la carte passe en tête : page 1
+    document.body.classList.add('printing');
+    scaleCtl = L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+    map.invalidateSize();
+    var b = printBounds();
+    if (b) map.fitBounds(b, { padding: [60, 60], maxZoom: 17, animate: false });
+    waitTiles(5000).then(function () {
+      setTimeout(function () {
+        window.print();
+        // Retour à l'édition au premier geste sur la page, une fois la fenêtre d'impression fermée.
+        setTimeout(function () {
+          var back = function () { document.removeEventListener('pointerdown', back, true); document.removeEventListener('keydown', back, true); endPrint(); };
+          document.addEventListener('pointerdown', back, true); document.addEventListener('keydown', back, true);
+        }, 1000);
+      }, 300);
+    });
+  };
+})();
+</script>
+</body>
+</html>

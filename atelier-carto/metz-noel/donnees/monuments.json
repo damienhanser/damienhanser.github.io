@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [6.175489, 49.119953]}, "properties": {"nom": "Cathédrale Saint-Étienne", "role": "cathedrale"}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6.171944, 49.12064]}, "properties": {"nom": "Temple Neuf", "role": "temple"}}]}

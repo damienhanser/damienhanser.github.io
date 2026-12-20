@@ -1,0 +1,732 @@
+{
+ "titre": "Tu viens au marché de Noël à Metz ?",
+ "avertissement": "Expérimentation : cette page teste la visualisation cartographique de données ouvertes. Elle n'est ni finie ni commerciale, et elle évoluera.",
+ "centre": [
+  6.1725,
+  49.1205
+ ],
+ "zoom": 14.4,
+ "attribution": "Calcul : Damien Hanser · IGN LiDAR HD, BD TOPO · Wikimedia Commons (positions agrégées)",
+ "sources": [
+  {
+   "id": "pts",
+   "url": "donnees/points.json",
+   "format": "points-compacts"
+  },
+  {
+   "id": "zones",
+   "url": "donnees/zones.json"
+  },
+  {
+   "id": "spots",
+   "url": "donnees/spots.json"
+  },
+  {
+   "id": "visees",
+   "url": "donnees/visees.json"
+  },
+  {
+   "id": "photos",
+   "url": "donnees/photos_agregees.json"
+  },
+  {
+   "id": "monuments",
+   "url": "donnees/monuments.json"
+  }
+ ],
+ "couches": [
+  {
+   "id": "points-fond",
+   "type": "circle",
+   "source": "pts",
+   "paint": {
+    "circle-color": "#BDB8AE",
+    "circle-opacity": 0.6,
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.9,
+     14,
+     1.4,
+     16,
+     2.2,
+     18,
+     4
+    ]
+   }
+  },
+  {
+   "id": "points-actifs",
+   "type": "circle",
+   "source": "pts",
+   "paint": {
+    "circle-color": "#6B2D8F",
+    "circle-opacity": 0.9,
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     1.2,
+     14,
+     1.8,
+     16,
+     3,
+     18,
+     5.5
+    ]
+   }
+  },
+  {
+   "id": "photos",
+   "type": "fill",
+   "source": "photos",
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      ">",
+      [
+       "get",
+       "voient_les_deux"
+      ],
+      0
+     ],
+     "#F28C28",
+     "#F6C38F"
+    ],
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "get",
+      "photos"
+     ],
+     1,
+     0.45,
+     20,
+     0.9
+    ],
+    "fill-outline-color": "#C96A10"
+   },
+   "popup": "<h3>{photos} photo(s) publique(s)</h3><p>dont {voient_les_deux} prise(s) d'un point qui voit les deux monuments.</p><p style=\"color:#8A8A85;font-size:12px\">Positions d'appareil Wikimedia Commons, agrégées par carré de 75 m.</p>"
+  },
+  {
+   "id": "zones-fond",
+   "type": "fill",
+   "source": "zones",
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "famille"
+     ],
+     "alignement",
+     "#1A1A1A",
+     "reflets",
+     "#002FA7",
+     "insolite",
+     "#2E8B57",
+     "#8A8A85"
+    ],
+    "fill-opacity": 0.16
+   },
+   "popup": "<h3>Zone {id} · {nom}</h3><dl><dt>Famille</dt><dd>{famille}</dd><dt>Points</dt><dd>{points}</dd><dt>Photos publiques</dt><dd>{photos_publiques} à moins de 90 m</dd><dt>Classique</dt><dd>{classique}</dd></dl>"
+  },
+  {
+   "id": "zones-trait",
+   "type": "line",
+   "source": "zones",
+   "paint": {
+    "line-color": [
+     "match",
+     [
+      "get",
+      "famille"
+     ],
+     "alignement",
+     "#1A1A1A",
+     "reflets",
+     "#002FA7",
+     "insolite",
+     "#2E8B57",
+     "#8A8A85"
+    ],
+    "line-width": 1.4
+   }
+  },
+  {
+   "id": "visees",
+   "type": "line",
+   "source": "visees",
+   "paint": {
+    "line-color": [
+     "match",
+     [
+      "get",
+      "cible"
+     ],
+     "cathedrale",
+     "#E30613",
+     "#002FA7"
+    ],
+    "line-width": 1.2,
+    "line-opacity": 0.35
+   }
+  },
+  {
+   "id": "spots",
+   "type": "circle",
+   "source": "spots",
+   "paint": {
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     4,
+     17,
+     8
+    ],
+    "circle-color": "#FFFFFF",
+    "circle-stroke-width": 2.5,
+    "circle-stroke-color": [
+     "case",
+     [
+      "in",
+      "alignement",
+      [
+       "get",
+       "familles"
+      ]
+     ],
+     "#1A1A1A",
+     [
+      "in",
+      "reflets",
+      [
+       "get",
+       "familles"
+      ]
+     ],
+     "#002FA7",
+     [
+      "in",
+      "insolite",
+      [
+       "get",
+       "familles"
+      ]
+     ],
+     "#2E8B57",
+     "#8A8A85"
+    ]
+   },
+   "popup": "<h3>Spot {id} · {nom}</h3><dl><dt>Position</dt><dd>{lat} N, {lon} E (±30 m)</dd><dt>Visée</dt><dd>{visee_deg}°</dd><dt>Écart</dt><dd>{ecart_deg}° entre les deux</dd><dt>Cathédrale</dt><dd>{cath_pct} % visible, à {dist_cath_m} m</dd><dt>Temple</dt><dd>{temple_pct} % visible, à {dist_temple_m} m</dd><dt>Focale</dt><dd>≈ {focale_mm} mm (éq. 24×36)</dd><dt>Sur le ciel</dt><dd>{ciel}</dd><dt>Famille</dt><dd>{familles}</dd></dl>"
+  },
+  {
+   "id": "monuments",
+   "type": "circle",
+   "source": "monuments",
+   "paint": {
+    "circle-radius": 9,
+    "circle-color": [
+     "match",
+     [
+      "get",
+      "role"
+     ],
+     "cathedrale",
+     "#E30613",
+     "#002FA7"
+    ],
+    "circle-stroke-color": "#FFFFFF",
+    "circle-stroke-width": 2
+   },
+   "popup": "<h3>{nom}</h3>"
+  }
+ ],
+ "etiquettes": [
+  {
+   "id": "zones",
+   "source": "zones",
+   "texte": "id",
+   "couleurPar": "famille",
+   "couleurs": {
+    "alignement": "#1A1A1A",
+    "reflets": "#002FA7",
+    "insolite": "#2E8B57",
+    "—": "#8A8A85"
+   },
+   "popup": "<h3>Zone {id} · {nom}</h3><dl><dt>Famille</dt><dd>{famille}</dd><dt>Points</dt><dd>{points}</dd><dt>Photos publiques</dt><dd>{photos_publiques} à moins de 90 m</dd><dt>Classique</dt><dd>{classique}</dd></dl>"
+  }
+ ],
+ "etapes": [
+  {
+   "titre": "Où voir la cathédrale et le Temple Neuf dans la même photo ?",
+   "chiffre": {
+    "source": "pts",
+    "niveau": 0
+   },
+   "texte": [
+    "points publics, tous les 3 mètres : rues, quais, ponts, places, sentiers. Sur chacun, un œil placé à 1,60 m.",
+    "Le relief et le bâti viennent du LiDAR HD de l'IGN, à 50 cm."
+   ],
+   "couches": [
+    "points-fond",
+    "monuments"
+   ],
+   "legende": [
+    {
+     "couleur": "#BDB8AE",
+     "libelle": "point public"
+    },
+    {
+     "couleur": "#E30613",
+     "libelle": "cathédrale"
+    },
+    {
+     "couleur": "#002FA7",
+     "libelle": "Temple Neuf"
+    }
+   ],
+   "cadre": [
+    [
+     6.158,
+     49.112
+    ],
+    [
+     6.188,
+     49.129
+    ]
+   ]
+  },
+  {
+   "titre": "D'ici, on voit la cathédrale",
+   "chiffre": {
+    "source": "pts",
+    "niveau": 1,
+    "couleur": "#E30613"
+   },
+   "texte": [
+    "Pour chaque point, des centaines de rayons vers les parties hautes de la cathédrale. Un rayon qui ne touche ni toit ni façade, c'est une vue."
+   ],
+   "couches": [
+    "points-fond",
+    "points-actifs",
+    "monuments"
+   ],
+   "filtres": {
+    "points-actifs": [
+     ">=",
+     [
+      "get",
+      "n"
+     ],
+     1
+    ]
+   },
+   "peintures": {
+    "points-actifs": {
+     "circle-color": "#E9877F"
+    }
+   },
+   "legende": [
+    {
+     "couleur": "#E9877F",
+     "libelle": "voit la cathédrale"
+    }
+   ],
+   "cadre": [
+    [
+     6.158,
+     49.112
+    ],
+    [
+     6.188,
+     49.129
+    ]
+   ]
+  },
+  {
+   "titre": "D'ici, on voit les deux",
+   "chiffre": {
+    "source": "pts",
+    "niveau": 2,
+    "couleur": "#6B2D8F"
+   },
+   "texte": [
+    "Même test vers le Temple Neuf. Il reste les points d'où l'on voit les deux monuments : la covisibilité, chère aux architectes des bâtiments de France."
+   ],
+   "couches": [
+    "points-fond",
+    "points-actifs",
+    "monuments"
+   ],
+   "filtres": {
+    "points-actifs": [
+     ">=",
+     [
+      "get",
+      "n"
+     ],
+     2
+    ]
+   },
+   "peintures": {
+    "points-actifs": {
+     "circle-color": "#6B2D8F"
+    }
+   },
+   "legende": [
+    {
+     "couleur": "#6B2D8F",
+     "libelle": "voit les deux"
+    }
+   ],
+   "cadre": [
+    [
+     6.158,
+     49.112
+    ],
+    [
+     6.188,
+     49.129
+    ]
+   ]
+  },
+  {
+   "titre": "Les deux dans la même photo",
+   "chiffre": {
+    "source": "pts",
+    "niveau": 3,
+    "couleur": "#6B2D8F"
+   },
+   "texte": [
+    "Voir les deux ne suffit pas : place de la Comédie, ils sont à 90° l'un de l'autre. On garde les points où ils tiennent dans un même cadre (moins de 45° d'écart, pas trop haut dans le ciel)."
+   ],
+   "couches": [
+    "points-fond",
+    "points-actifs",
+    "monuments"
+   ],
+   "filtres": {
+    "points-actifs": [
+     ">=",
+     [
+      "get",
+      "n"
+     ],
+     3
+    ]
+   },
+   "peintures": {
+    "points-actifs": {
+     "circle-color": "#6B2D8F"
+    }
+   },
+   "legende": [
+    {
+     "couleur": "#6B2D8F",
+     "libelle": "les deux dans une photo"
+    }
+   ],
+   "cadre": [
+    [
+     6.158,
+     49.112
+    ],
+    [
+     6.188,
+     49.129
+    ]
+   ]
+  },
+  {
+   "titre": "Et parfois, ils s'alignent",
+   "chiffre": {
+    "source": "pts",
+    "niveau": 4,
+    "couleur": "#1A1A1A"
+   },
+   "texte": [
+    "Moins de 3° d'écart : le temple se pose devant la cathédrale. Ces points dessinent des lignes, presque toutes à l'ouest, de l'autre côté de la Moselle."
+   ],
+   "couches": [
+    "points-fond",
+    "points-actifs",
+    "monuments"
+   ],
+   "filtres": {
+    "points-actifs": [
+     ">=",
+     [
+      "get",
+      "n"
+     ],
+     3
+    ]
+   },
+   "peintures": {
+    "points-actifs": {
+     "circle-color": [
+      "match",
+      [
+       "get",
+       "n"
+      ],
+      4,
+      "#1A1A1A",
+      "#C9B3DC"
+     ]
+    }
+   },
+   "legende": [
+    {
+     "couleur": "#1A1A1A",
+     "libelle": "alignés"
+    },
+    {
+     "couleur": "#C9B3DC",
+     "libelle": "dans une photo"
+    }
+   ],
+   "cadre": [
+    [
+     6.16,
+     49.115
+    ],
+    [
+     6.176,
+     49.126
+    ]
+   ]
+  },
+  {
+   "titre": "Et les photos, on les prend où ?",
+   "chiffre": {
+    "valeur": 9,
+    "couleur": "#C96A10"
+   },
+   "texte": [
+    "photos sur 100 cadrent les deux monuments ensemble. Toutes au Moyen Pont.",
+    "L'échantillon : 100 photos publiques de la cathédrale et du temple sur Wikimedia Commons. On n'a lu que la position de l'appareil, regroupée ici par carrés de 75 m. Aucune image téléchargée ni réutilisée.",
+    "32 ont été prises d'un point qui voit les deux monuments, mais la plupart au pied du temple, où ils ne tiennent pas dans le même cadre."
+   ],
+   "couches": [
+    "points-fond",
+    "points-actifs",
+    "photos",
+    "monuments"
+   ],
+   "filtres": {
+    "points-actifs": [
+     ">=",
+     [
+      "get",
+      "n"
+     ],
+     3
+    ]
+   },
+   "peintures": {
+    "points-actifs": {
+     "circle-color": "#C9B3DC"
+    }
+   },
+   "legende": [
+    {
+     "couleur": "#F28C28",
+     "libelle": "photos, point qui voit les deux",
+     "forme": "carre"
+    },
+    {
+     "couleur": "#F6C38F",
+     "libelle": "autres photos",
+     "forme": "carre"
+    },
+    {
+     "couleur": "#C9B3DC",
+     "libelle": "calcul : les deux dans une photo"
+    }
+   ],
+   "cadre": [
+    [
+     6.163,
+     49.115
+    ],
+    [
+     6.18,
+     49.124
+    ]
+   ]
+  },
+  {
+   "titre": "27 zones, presque personne",
+   "chiffre": {
+    "valeur": 25,
+    "couleur": "#1A1A1A"
+   },
+   "texte": [
+    "zones sur 27 sans aucune photo publique à moins de 90 m. On les classe en trois familles d'idées de photo.",
+    "Touchez un numéro pour le détail."
+   ],
+   "couches": [
+    "points-fond",
+    "zones-fond",
+    "zones-trait",
+    "photos",
+    "monuments"
+   ],
+   "etiquettes": [
+    "zones"
+   ],
+   "legende": [
+    {
+     "couleur": "#1A1A1A",
+     "libelle": "alignement",
+     "forme": "carre"
+    },
+    {
+     "couleur": "#002FA7",
+     "libelle": "reflets",
+     "forme": "carre"
+    },
+    {
+     "couleur": "#2E8B57",
+     "libelle": "fenêtre insolite",
+     "forme": "carre"
+    },
+    {
+     "couleur": "#8A8A85",
+     "libelle": "sans famille",
+     "forme": "carre"
+    }
+   ],
+   "cadre": [
+    [
+     6.16,
+     49.112
+    ],
+    [
+     6.187,
+     49.129
+    ]
+   ]
+  },
+  {
+   "titre": "Les spots, avec leur cadrage",
+   "chiffre": {
+    "valeur": 51,
+    "couleur": "#1A1A1A"
+   },
+   "texte": [
+    "points de vue retenus, deux par zone au plus. Chaque fiche donne la position à 30 m près, la direction à viser, la part visible de chaque monument et la focale qui fait tenir les deux.",
+    "Touchez un spot."
+   ],
+   "couches": [
+    "points-fond",
+    "zones-trait",
+    "visees",
+    "spots",
+    "monuments"
+   ],
+   "legende": [
+    {
+     "couleur": "#E30613",
+     "libelle": "visée cathédrale",
+     "forme": "trait"
+    },
+    {
+     "couleur": "#002FA7",
+     "libelle": "visée temple",
+     "forme": "trait"
+    }
+   ],
+   "cadre": [
+    [
+     6.16,
+     49.112
+    ],
+    [
+     6.187,
+     49.129
+    ]
+   ]
+  },
+  {
+   "titre": "Calcul d'un côté, carte de l'autre",
+   "texte": [
+    "Tout le calcul est fait en amont, dans Blender : maillage LiDAR, lancers de rayons, regroupements, cadrages. Il produit des fichiers de données ouverts.",
+    "Cette page ne calcule rien : elle lit ces fichiers et un petit fichier de récit qui décrit les étapes. Changez de fond en haut : les données ne bougent pas.",
+    "C'est l'atelier carto : d'autres croisements de données viendront s'y brancher."
+   ],
+   "couches": [
+    "points-fond",
+    "points-actifs",
+    "zones-trait",
+    "spots",
+    "monuments"
+   ],
+   "filtres": {
+    "points-actifs": [
+     ">=",
+     [
+      "get",
+      "n"
+     ],
+     3
+    ]
+   },
+   "peintures": {
+    "points-actifs": {
+     "circle-color": [
+      "match",
+      [
+       "get",
+       "n"
+      ],
+      4,
+      "#1A1A1A",
+      "#6B2D8F"
+     ]
+    }
+   },
+   "etiquettes": [
+    "zones"
+   ],
+   "cadre": [
+    [
+     6.158,
+     49.112
+    ],
+    [
+     6.188,
+     49.129
+    ]
+   ]
+  }
+ ],
+ "credits": [
+  "Données : IGN, LiDAR HD et BD TOPO (Licence Ouverte 2.0). Positions d'appareil : Wikimedia Commons, catégories du Temple Neuf et de la cathédrale, coordonnées seules et agrégées.",
+  "Calcul et carte : Damien Hanser. Données dérivées sous Licence Ouverte 2.0, images CC BY 4.0.",
+  "Inspiré de Paris-graphie, de Hubert Bokobza (Bouchaud Architectes)."
+ ]
+}

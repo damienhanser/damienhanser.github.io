@@ -1,0 +1,60 @@
+:root{
+  --papier:#F4F1EA; --anthracite:#1A1A1A; --graphite:#8A8A85; --filet:#D8D3C8;
+  --rouge:#E30613; --klein:#002FA7;
+  --sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--papier);color:var(--anthracite);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none;border-bottom:1px solid var(--graphite)}
+a:hover{color:var(--klein);border-color:var(--klein)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Page de récit : carte plein écran, panneau d'étapes */
+.recit{position:fixed;inset:0}
+#carte{position:absolute;inset:0}
+.entete{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:10px 14px;background:linear-gradient(var(--papier) 60%,transparent);pointer-events:none}
+.entete>*{pointer-events:auto}
+.marque{font-size:13px;font-weight:600;border:0}
+.marque span{color:var(--graphite);font-weight:500}
+.fonds{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.fonds button{font:500 13px var(--sans);min-height:36px;padding:0 12px;border:1px solid var(--anthracite);background:var(--papier);color:var(--anthracite);border-radius:18px;cursor:pointer}
+.fonds button[aria-pressed=true]{background:var(--anthracite);color:var(--papier)}
+.fonds button:focus-visible,.nav button:focus-visible{outline:2px solid var(--klein);outline-offset:2px}
+
+.panneau{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:44vh;font-size:15px;overflow:auto;background:var(--papier);
+  border-top:1px solid var(--anthracite);padding:14px 18px 16px;box-shadow:0 -6px 24px rgba(0,0,0,.08)}
+.filet{width:48px;height:4px;background:var(--rouge);margin-bottom:10px}
+.surtitre{font-size:13px;color:var(--graphite);margin:0 0 4px}
+.panneau h1{font-size:clamp(22px,5vw,30px);line-height:1.1;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+.panneau p{margin:0 0 10px;max-width:62ch}
+.chiffre{font-size:clamp(34px,8vw,48px);font-weight:800;line-height:1;margin:6px 0 4px;letter-spacing:-.02em}
+.legende{list-style:none;padding:0;margin:8px 0 10px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.legende li{display:flex;align-items:center;gap:7px}
+.legende i{width:12px;height:12px;border-radius:50%;flex:none}
+.legende i.carre{border-radius:2px}
+.legende i.trait{height:3px;width:16px;border-radius:0}
+.nav{display:flex;align-items:center;gap:10px;margin-top:6px}
+.nav button{font:600 15px var(--sans);min-height:44px;padding:0 16px;border:1px solid var(--anthracite);background:var(--papier);color:var(--anthracite);border-radius:22px;cursor:pointer}
+.nav button.plein{background:var(--anthracite);color:var(--papier)}
+.nav button:disabled{opacity:.35;cursor:default}
+.points{display:flex;gap:5px;flex:1;justify-content:center}
+.points b{width:7px;height:7px;border-radius:50%;background:var(--filet)}
+.points b.on{background:var(--anthracite)}
+.credits{font-size:12px;color:var(--graphite);margin-top:12px}
+
+@media (min-width:900px){
+  .panneau{top:64px;bottom:16px;left:16px;right:auto;width:400px;max-height:none;border:1px solid var(--anthracite);border-radius:4px;padding:22px 24px}
+}
+
+/* Étiquettes de zones (HTML, indépendantes du fond) */
+.etiquette{font:700 12px var(--sans);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;
+  border:2px solid var(--c,#6B2D8F);color:var(--c,#6B2D8F);cursor:pointer}
+.maplibregl-popup-content{font:14px/1.45 var(--sans);border-radius:4px;padding:12px 14px;max-width:280px}
+.maplibregl-popup-content h3{margin:0 0 4px;font-size:15px}
+.maplibregl-popup-content dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:13px}
+.maplibregl-popup-content dt{color:var(--graphite)}
+.maplibregl-popup-content dd{margin:0}
+.maplibregl-ctrl-attrib{font-size:11px}
+@media (max-width:899px){#carte{bottom:var(--bas,44vh)}.panneau .chiffre{font-size:34px}.panneau h1{font-size:21px}}
+.avertissement{font-size:13px;line-height:1.4;color:var(--anthracite);background:#fff;border-left:3px solid var(--rouge);padding:8px 10px;margin:0 0 12px}

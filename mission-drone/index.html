@@ -944,16 +944,17 @@
       return /Polygon|LineString/.test(f.geometry.type) && f.properties.shape !== 'Text' && (!f.properties.symbol || f.properties.symbol === 'vol');
     });
   }
-  function checkA3() {
+  // silent : appelé par « Analyser la mission », le résultat va alors dans l'analyse globale.
+  function checkA3(silent) {
     var feats = missionFeatures();
-    if (!feats.length) { $('risks').textContent = 'Dessinez d\'abord la zone ou la ligne de vol.'; return; }
+    if (!feats.length) { if (!silent) $('risks').textContent = 'Dessinez d\'abord la zone ou la ligne de vol.'; return Promise.resolve(); }
     var d = scen().dist || 150;
     var zones = feats.map(function (f) { return turf.buffer(f, d / 1000, { units: 'kilometers' }); });
     var bb = turf.bbox(turf.featureCollection(zones));
     var qry = '[out:json][timeout:25];(way["landuse"~"^(residential|commercial|industrial|retail)$"](' + [bb[1], bb[0], bb[3], bb[2]].join(',') + ');' +
       'way["leisure"~"^(park|playground|pitch|sports_centre)$"](' + [bb[1], bb[0], bb[3], bb[2]].join(',') + '););out geom;';
-    $('risks').textContent = 'Recherche des zones bâties et de loisirs (OSM)…';
-    overpass(qry)
+    if (!silent) $('risks').textContent = 'Recherche des zones bâties et de loisirs (OSM)…';
+    return overpass(qry)
       .then(function (j) {
         haloGroup.clearLayers();
         var polys = [];
@@ -973,13 +974,15 @@
           }
         });
         lastA3 = { checked: new Date().toISOString(), distance_m: d, zones_detectees: hit.length, types: hit };
+        if (silent) return;
         $('risks').innerHTML = hit.length
           ? '<div style="color:var(--alerte)">⚠ ' + hit.length + ' zone(s) résidentielle, commerciale, industrielle ou de loisirs à moins de ' + d + ' m (en rouge). Le scénario A3 est probablement incompatible.</div>'
           : '<div style="color:var(--ok)">✔ Aucune zone OSM de ce type à moins de ' + d + ' m. OSM peut être incomplet : à confirmer sur le terrain.</div>';
       })
-      .catch(function () { $('risks').textContent = 'Overpass indisponible.'; });
+      .catch(function () { if (!silent) $('risks').textContent = 'Serveurs OSM indisponibles pour le moment. Réessayez dans quelques minutes.'; else lastA3Error = true; });
   }
-  $('btnA3').onclick = checkA3;
+  var lastA3Error = false;
+  $('btnA3').onclick = function () { checkA3(false); };
 
   // ---- Analyse de risque ----
   function analyse() {
@@ -995,8 +998,10 @@
         if (near.length) out.push({ lvl: 'ko', t: 'Décollage à moins de ' + $('mBuf').value + ' m d\'une ligne électrique.' });
       }
     }
-    if ($('mScen').value === 'A3' && !lastA3) out.push({ lvl: 'warn', t: 'Éloignement A3 non vérifié (étape 3, zones bâties).' });
-    if (lastA3) out.push({ lvl: lastA3.zones_detectees ? 'ko' : 'ok', t: 'Éloignement ' + lastA3.distance_m + ' m : ' + lastA3.zones_detectees + ' zone(s) à proximité.' });
+    if ($('mScen').value === 'A3' && !lastA3) out.push({ lvl: 'warn', t: lastA3Error ? 'Éloignement A3 : serveurs OSM indisponibles, vérification impossible pour le moment.' : 'Éloignement A3 non vérifié (étape 3, zones bâties).' });
+    if (lastA3 && $('mScen').value === 'A3') out.push({ lvl: lastA3.zones_detectees ? 'ko' : 'ok', t: lastA3.zones_detectees
+      ? 'Éloignement A3 : ' + lastA3.zones_detectees + ' zone(s) résidentielle, commerciale, industrielle ou de loisirs à moins de ' + lastA3.distance_m + ' m (en rouge sur la carte). Scénario A3 probablement incompatible.'
+      : 'Éloignement A3 : aucune zone bâtie ou de loisirs OSM à moins de ' + lastA3.distance_m + ' m (OSM peut être incomplet).' });
     var feats = missionFeatures();
     if (!feats.length) { $('risks').textContent = 'Aucune zone ou ligne dessinée (étape 2).'; return []; }
     if (alt > 120) out.push({ lvl: 'ko', t: 'Hauteur saisie au-dessus de 120 m : hors cadre standard.' });
@@ -1058,8 +1063,9 @@
     if (!batiMeta) todo.push(loadBuildings());
     if (!hospital) todo.push(loadHospital());
     if (!obsMeta) todo.push(loadObstacles());
+    if ($('mScen').value === 'A3' && !lastA3) { lastA3Error = false; todo.push(checkA3(true)); }
     if (!todo.length) { safeAnalyse(); return; }
-    $('risks').textContent = 'Chargement des lignes électriques, des obstacles et de la météo…';
+    $('risks').textContent = 'Chargement des données : lignes électriques, obstacles, bâtiments' + ($('mScen').value === 'A3' && !lastA3 ? ', zones bâties (A3)' : '') + ', météo…';
     Promise.all(todo.map(function (p) { return Promise.resolve(p).catch(function () {}); })).then(safeAnalyse);
   };
 
@@ -1141,6 +1147,19 @@
       L.geoJSON(b, { pmIgnore: true, style: { color: '#555', weight: 2, fillColor: '#777', fillOpacity: 0.5 } }).bindTooltip('Bâtiment ' + b.properties.h + ' m').addTo(riskGroup);
     });
   }
+
+  // ---- Si la zone de vol change, les données liées au tracé sont rechargées à la prochaine analyse ----
+  function missionChanged(e) {
+    var l = e && (e.layer || e.target);
+    if (l && l._sym && l._sym !== 'vol') return;
+    if (l && (l === takeoffMarker || l instanceof L.Marker)) return;
+    lastA3 = null; lastA3Polys = []; haloGroup.clearLayers();
+    obsMeta = null; batiMeta = null; powerMeta = null; powerLines = []; powerGroup.clearLayers(); riskGroup.clearLayers();
+    setChip('stPower', '', 'à recharger'); setChip('stObs', '', 'à recharger'); setChip('stBati', '', 'à recharger');
+    lastRisk = null;
+  }
+  map.on('pm:create pm:remove', missionChanged);
+  map.on('layeradd', function (e) { if (e.layer && e.layer.pm && !e.layer._mcHooked) { e.layer._mcHooked = true; e.layer.on('pm:edit pm:dragend', missionChanged); } });
 
   // ---- État des étapes ----
   var lastRisk = null, exported = false;

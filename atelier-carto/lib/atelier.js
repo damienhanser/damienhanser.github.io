@@ -37,6 +37,7 @@ async function demarrer() {
     attributionControl: false, maxPitch: 60 });
   map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: recit.attribution }), "bottom-right");
   map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
+  if (recit.geolocalisation) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showAccuracyCircle: true }), "bottom-right");
 
   const poserDonnees = () => {
     for (const s of recit.sources) if (!map.getSource(s.id)) map.addSource(s.id, { type: "geojson", data: donnees[s.id] });
@@ -72,8 +73,25 @@ async function demarrer() {
   // 5. Fiches au clic
   let popup;
   const ouvrir = (ll, html) => { popup?.remove(); popup = new maplibregl.Popup({ maxWidth: "300px" }).setLngLat(ll).setHTML(html).addTo(map); };
+  const navigation = f => {
+    const [lon, lat] = f.geometry.coordinates.map(v => +v.toFixed(5)), ll = `${lat},${lon}`;
+    const liens = [
+      ["Google Maps", `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=walking`],
+      ["Plans (Apple)", `https://maps.apple.com/?daddr=${ll}&dirflg=w`],
+      ["OpenStreetMap", `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`],
+      ["Autre appli", `geo:${ll}`]
+    ];
+    return `<div class="aller"><p><b>Y aller</b> · ${ll} <button type="button" class="copier" data-ll="${ll}">Copier</button></p>
+      <p class="liens">${liens.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>
+      <p class="note">Point indicatif : cherchez le cadrage dans un rayon de 30 m. Vérifiez l'accès sur place.</p></div>`;
+  };
+  document.addEventListener("click", async e => {
+    const b = e.target.closest(".copier"); if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.ll); b.textContent = "Copié"; }
+    catch { b.textContent = b.dataset.ll; }
+  });
   for (const c of recit.couches) if (c.popup) {
-    map.on("click", c.id, e => ouvrir(e.lngLat, gabarit(c.popup, e.features[0].properties)));
+    map.on("click", c.id, e => { const f = e.features[0]; ouvrir(e.lngLat, gabarit(c.popup, f.properties) + (c.navigation ? navigation(f) : "")); });
     map.on("mouseenter", c.id, () => map.getCanvas().style.cursor = "pointer");
     map.on("mouseleave", c.id, () => map.getCanvas().style.cursor = "");
   }

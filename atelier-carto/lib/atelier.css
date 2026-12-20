@@ -58,3 +58,10 @@ a:hover{color:var(--klein);border-color:var(--klein)}
 .maplibregl-ctrl-attrib{font-size:11px}
 @media (max-width:899px){#carte{bottom:var(--bas,44vh)}.panneau .chiffre{font-size:34px}.panneau h1{font-size:21px}}
 .avertissement{font-size:13px;line-height:1.4;color:var(--anthracite);background:#fff;border-left:3px solid var(--rouge);padding:8px 10px;margin:0 0 12px}
+.aller{margin-top:10px;padding-top:8px;border-top:1px solid var(--filet);font-size:13px}
+.aller p{margin:0 0 6px}
+.aller .liens{display:flex;flex-wrap:wrap;gap:6px}
+.aller .liens a,.copier{font:600 13px var(--sans);border:1px solid var(--anthracite);border-radius:16px;padding:6px 10px;background:#fff;color:var(--anthracite);cursor:pointer;line-height:1.2;min-height:32px;display:inline-flex;align-items:center}
+.aller .liens a:hover,.copier:hover{background:var(--anthracite);color:#fff}
+.copier{margin-left:4px}
+.aller .note{color:var(--graphite);font-size:12px}

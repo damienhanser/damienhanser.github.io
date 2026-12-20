@@ -239,7 +239,8 @@
      "#8A8A85"
     ]
    },
-   "popup": "<h3>Spot {id} · {nom}</h3><dl><dt>Position</dt><dd>{lat} N, {lon} E (±30 m)</dd><dt>Visée</dt><dd>{visee_deg}°</dd><dt>Écart</dt><dd>{ecart_deg}° entre les deux</dd><dt>Cathédrale</dt><dd>{cath_pct} % visible, à {dist_cath_m} m</dd><dt>Temple</dt><dd>{temple_pct} % visible, à {dist_temple_m} m</dd><dt>Focale</dt><dd>≈ {focale_mm} mm (éq. 24×36)</dd><dt>Sur le ciel</dt><dd>{ciel}</dd><dt>Famille</dt><dd>{familles}</dd></dl>"
+   "popup": "<h3>Spot {id} · {nom}</h3><dl><dt>Visée</dt><dd>{visee_deg}°</dd><dt>Écart</dt><dd>{ecart_deg}° entre les deux</dd><dt>Cathédrale</dt><dd>{cath_pct} % visible, à {dist_cath_m} m</dd><dt>Temple</dt><dd>{temple_pct} % visible, à {dist_temple_m} m</dd><dt>Focale</dt><dd>≈ {focale_mm} mm (éq. 24×36)</dd><dt>Sur le ciel</dt><dd>{ciel}</dd><dt>Famille</dt><dd>{familles}</dd></dl>",
+   "navigation": true
   },
   {
    "id": "monuments",
@@ -638,8 +639,8 @@
     "couleur": "#1A1A1A"
    },
    "texte": [
-    "points de vue retenus, deux par zone au plus. Chaque fiche donne la position à 30 m près, la direction à viser, la part visible de chaque monument et la focale qui fait tenir les deux.",
-    "Touchez un spot."
+    "points de vue retenus, deux par zone au plus. Chaque fiche donne la direction à viser, la part visible de chaque monument et la focale qui fait tenir les deux.",
+    "Touchez un spot : la fiche propose d'y aller avec votre appli de carte. Sur place, le bouton de position, en bas à droite, vous situe parmi les spots."
    ],
    "couches": [
     "points-fond",
@@ -728,5 +729,6 @@
   "Données : IGN, LiDAR HD et BD TOPO (Licence Ouverte 2.0). Positions d'appareil : Wikimedia Commons, catégories du Temple Neuf et de la cathédrale, coordonnées seules et agrégées.",
   "Calcul et carte : Damien Hanser. Données dérivées sous Licence Ouverte 2.0, images CC BY 4.0.",
   "Inspiré de Paris-graphie, de Hubert Bokobza (Bouchaud Architectes)."
- ]
+ ],
+ "geolocalisation": true
 }

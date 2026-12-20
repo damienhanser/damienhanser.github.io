@@ -281,7 +281,7 @@
     <div><i style="background:rgba(51,136,255,.35);border:2px solid #3388ff"></i>Périmètre et annotations libres</div>
     <div><i style="background:rgba(212,35,26,.25);border:2px solid #d4231a"></i>Couloir de ligne électrique</div>
     <div><i style="background:rgba(179,38,30,.3);border:2px solid #b3261e"></i>Zone bâtie ou de loisirs (A3)</div>
-    <div><i style="background:#2e7d32;border-radius:50%;width:9px;height:9px"></i>Arbre · <i style="background:#6a1b9a;border-radius:50%;width:9px;height:9px"></i>Obstacle</div>
+    <div id="legObs"></div>
     <div><i style="background:rgba(120,120,120,.5);border:2px solid #555"></i>Bâtiment plus haut que le vol</div>
     <div><i style="border:2px dashed #1f3fbf;background:none"></i>Marge d'éloignement</div>
     <div id="legSyms"></div>
@@ -516,17 +516,38 @@
       setChip('stObs', 'ok', obstacles.length + ' obstacle(s)');
     }).catch(function () { obsMeta = { error: true }; setChip('stObs', 'ko', 'Overpass indisponible'); });
   }
+  // Pictogrammes des obstacles (SVG, pastille blanche pour rester lisibles sur la photo comme sur le plan).
+  var OBS_SVG = {
+    tree: '<circle cx="12" cy="9.5" r="6.5" fill="#2e7d32"/><circle cx="9.3" cy="8" r="2.2" fill="#43a047"/><rect x="11" y="14.5" width="2" height="6" rx=".6" fill="#6d4c41"/>',
+    tower: '<g stroke="#d4231a" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 L7 21.5 M12 2.5 L17 21.5"/><path d="M5 7.5 H19 M6.2 11.5 H17.8"/><path d="M9.6 11.5 L15.4 16.5 M14.4 11.5 L8.6 16.5"/></g>',
+    mast: '<g stroke="#6a1b9a" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M12 7 V21.5 M8.5 21.5 H15.5"/><path d="M8.2 4.2 a5.3 5.3 0 0 0 0 7.6 M15.8 4.2 a5.3 5.3 0 0 1 0 7.6"/><path d="M10 6 a2.6 2.6 0 0 0 0 4 M14 6 a2.6 2.6 0 0 1 0 4"/></g><circle cx="12" cy="8" r="1.4" fill="#6a1b9a"/>',
+    wind: '<g stroke="#00838f" stroke-linecap="round"><path d="M12 9 V21.5" stroke-width="1.8"/><path d="M12 9 L12 2.5" stroke-width="2.4"/><path d="M12 9 L17.8 12.3" stroke-width="2.4"/><path d="M12 9 L6.2 12.3" stroke-width="2.4"/></g><circle cx="12" cy="9" r="1.6" fill="#00838f"/>',
+    chimney: '<path d="M9.5 21.5 L10.4 6 H13.6 L14.5 21.5 Z" fill="#5d4037"/><path d="M13 4.5 c1.5-2 3.5-.5 5-2" stroke="#9e9e9e" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+  };
+  OBS_SVG.tree_row = OBS_SVG.tree; OBS_SVG.comm = OBS_SVG.mast;
+  function obsIconHtml(kind, size) {
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" style="display:block;background:rgba(255,255,255,.92);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.3)">' + OBS_SVG[kind] + '</svg>';
+  }
+  function obsIcon(kind, h) {
+    var size = kind === 'tree' || kind === 'tree_row' ? 20 : 24;
+    var lab = h ? '<div style="position:absolute;left:50%;top:' + (size - 1) + 'px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#222;background:rgba(255,255,255,.9);padding:1px 2px;border-radius:2px;white-space:nowrap">' + Math.round(h) + ' m</div>' : '';
+    return L.divIcon({ className: '', html: '<div style="position:relative">' + obsIconHtml(kind, size) + lab + '</div>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+  }
   function renderObstacles() {
     obsGroup.clearLayers();
     obstacles.forEach(function (f) {
-      var o = OBS[f.properties.kind], tip = o.nom + (f.properties.height_m ? ' · ' + f.properties.height_m + ' m' : ' · hauteur inconnue');
+      var k = f.properties.kind, o = OBS[k], h = f.properties.height_m, tip = o.nom + (h ? ' · ' + h + ' m' : ' · hauteur inconnue');
       if (f.geometry.type === 'LineString') {
-        L.polyline(f.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }), { color: o.c, weight: 4, opacity: .8, pmIgnore: true }).bindTooltip(tip).addTo(obsGroup);
+        var ll = f.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+        L.polyline(ll, { color: o.c, weight: 3, opacity: .85, dashArray: '1 6', lineCap: 'round', pmIgnore: true }).bindTooltip(tip).addTo(obsGroup);
+        // un pictogramme d'arbre tous les ~40 m le long de l'alignement
+        try {
+          var line = turf.lineString(f.geometry.coordinates), len = turf.length(line, { units: 'kilometers' }), n = Math.max(1, Math.min(12, Math.round(len / 0.04)));
+          for (var i = 0; i <= n; i++) { var p = turf.along(line, len * i / n, { units: 'kilometers' }).geometry.coordinates;
+            L.marker([p[1], p[0]], { pmIgnore: true, icon: obsIcon('tree_row', null) }).bindTooltip(tip).addTo(obsGroup); }
+        } catch (e) {}
       } else {
-        var sz = f.properties.kind === 'tree' ? 10 : 12;
-        L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pmIgnore: true,
-          icon: L.divIcon({ className: 'obs-icon', html: '<div style="width:100%;height:100%;border-radius:50%;background:' + o.c + '"></div>', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }) })
-          .bindTooltip(tip).addTo(obsGroup);
+        L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pmIgnore: true, icon: obsIcon(k, h) }).bindTooltip(tip).addTo(obsGroup);
       }
     });
   }
@@ -1462,6 +1483,11 @@
       '<div style="margin-top:14px;font-size:10px;color:#333;border:1px solid #b3261e;padding:6px 8px"><b>Avertissement et limites de responsabilité.</b> ' + DISCLAIMER +
       '<br>Dossier généré le ' + new Date().toLocaleString('fr-FR') + ' avec un outil open source (damienhanser.com/mission-drone) ; les données datent de leur consultation et doivent être revérifiées le jour du vol.</div>';
     exported = true;
+    // Légende : pictogrammes des obstacles présents.
+    var kinds = {}; obstacles.forEach(function (o) { kinds[o.properties.kind === 'tree_row' ? 'tree' : o.properties.kind === 'comm' ? 'mast' : o.properties.kind] = true; });
+    var obsNames = { tree: 'Arbre (OSM)', tower: 'Pylône', mast: 'Mât / antenne', wind: 'Éolienne', chimney: 'Cheminée' };
+    $('legObs').innerHTML = Object.keys(kinds).map(function (k) { return '<div style="display:flex;align-items:center;gap:6px">' + obsIconHtml(k, 14) + obsNames[k] + '</div>'; }).join('') +
+      (Object.keys(kinds).length ? '<div style="font-size:9px;color:#555">Hauteur indiquée si connue</div>' : '');
     // Légende : ajoute les symboles de préparation utilisés sur la carte.
     var used = {}; drawnLayers().forEach(function (l) { if (l._sym) used[l._sym] = true; });
     $('legSyms').innerHTML = Object.keys(used).map(function (k) {

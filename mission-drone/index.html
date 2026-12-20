@@ -90,7 +90,6 @@
 <body>
 <div id="side">
   <header class="brand">
-    <div class="wm" aria-hidden="true">HD DESIGNERS</div>
     <h1>Préparation de mission drone <span class="chip wait">Version de test</span></h1>
     <div class="sub">Aide à la préparation, à vérifier sur les sources officielles avant tout vol.</div>
   </header>
@@ -242,7 +241,7 @@
     Les couches affichées peuvent être incomplètes ou en retard. Le GeoJSON n'est pas un geofencing : il ne s'importe pas tel quel dans le drone.
     Vérifiez les zones sur la carte officielle, la météo locale et la réglementation en vigueur avant tout vol.
   </div>
-  <footer class="foot">Outil open source proposé par <b>HD DESIGNERS</b> · <a href="https://damienhanser.com" target="_blank" rel="noopener">damienhanser.com</a></footer>
+  <footer class="foot">Outil open source · <a href="https://damienhanser.com" target="_blank" rel="noopener">damienhanser.com</a></footer>
   <div id="report"></div>
 </div>
 <div id="map">
@@ -258,7 +257,7 @@
     <div><i style="border:2px dashed #1f3fbf;background:none"></i>Marge d'éloignement</div>
   </div>
   <button class="print-only noprint-btn" id="btnBack" style="position:absolute;right:10px;top:50px;z-index:1001">Revenir à l'édition</button>
-  <div class="print-foot print-only">Préparé avec l'outil open source de HD DESIGNERS · aide à la préparation, ne vaut pas autorisation · fonds © IGN, © contributeurs OpenStreetMap</div>
+  <div class="print-foot print-only">Préparé avec un outil open source · aide à la préparation, ne vaut pas autorisation · fonds © IGN, © contributeurs OpenStreetMap</div>
 </div>
 <div id="map3d"></div>
 
@@ -1238,7 +1237,7 @@
       (kpInfo && kpInfo.max_24h != null ? '<div>Indice Kp max sur 24 h : ' + kpInfo.max_24h.toFixed(1) + '.</div>' : '') +
       '<h2>Check-list prévol</h2><table class="check">' + CHECK.map(function (c) { return '<tr><td>☐</td><td>' + c + '</td></tr>'; }).join('') + '</table>' +
       '<h2>Sources</h2><div>IGN Géoplateforme (fonds, restrictions UAS DGAC, BD TOPO, altimétrie, INPN), OpenStreetMap, Open-Meteo, NOAA (METAR, indice Kp)' + (aip ? ', openAIP' : '') + '.</div>' +
-      '<div style="margin-top:14px;font-size:11px;color:#555;border-top:1px solid #ccc;padding-top:6px">Préparé avec l\'outil open source de HD DESIGNERS (damienhanser.com). Ce dossier est établi par le télépilote sous sa responsabilité ; il ne constitue ni une analyse réalisée par HD DESIGNERS, ni une autorisation de vol.</div>';
+      '<div style="margin-top:14px;font-size:11px;color:#555;border-top:1px solid #ccc;padding-top:6px">Préparé avec un outil open source (damienhanser.com/mission-drone). Ce dossier est établi par le télépilote sous sa responsabilité ; il ne constitue ni une analyse réalisée par l\'auteur de l\'outil, ni une autorisation de vol.</div>';
     exported = true;
     // Carte du dossier : cartouche, échelle, cadrage, puis impression quand les tuiles sont chargées.
     $('pCart').innerHTML = '<b>' + esc($('mName').value) + '</b><br>' + scen().nom + ' · drone ' + $('mClass').value + ' · hauteur max ' + $('mAlt').value + ' m' +

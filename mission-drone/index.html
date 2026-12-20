@@ -161,6 +161,7 @@
 
       <h3>Couches</h3>
       <label><input type="checkbox" id="lyOrtho"> Photo aérienne IGN</label>
+      <label><input type="checkbox" id="lyCad"> Cadastre (parcelles et limites) <span class="chip" id="stCad">masqué</span></label>
       <label><input type="checkbox" id="lyDrone" checked> Restrictions UAS (DGAC / IGN) <span class="chip wait" id="stDrone">…</span></label>
       <label><input type="checkbox" id="lyPower" checked> Lignes électriques (OSM) <span class="chip" id="stPower">non chargées</span></label>
       <div class="row noprint"><button id="btnPower">Charger les lignes</button></div>
@@ -239,6 +240,9 @@
       <div class="sub" style="margin-top:2px">Tracée automatiquement autour de la zone de vol (ou du périmètre dessiné à l'étape 2), puis modifiable.</div>
       <h3>Repères</h3>
       <div class="syms" id="symPts"></div>
+      <div class="row noprint" style="margin-top:8px">
+        <button id="btnDetail">Vue de détail (photo + cadastre)</button>
+      </div>
       <div class="sub" style="margin-top:6px">Cliquez sur un symbole, puis dessinez ou placez-le sur la carte. Les outils libres (ligne, texte, édition, suppression) restent en haut à gauche de la carte. Seule la zone de vol, ou un périmètre libre, sert aux analyses.</div>
     </div>
   </details>
@@ -304,16 +308,21 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var map = L.map('map').setView([49.1193, 6.1757], 14); // Metz (cas test)
+  var map = L.map('map', { maxZoom: 21 }).setView([49.1193, 6.1757], 14); // Metz (cas test)
 
   // ---- Fonds et couches IGN (Géoplateforme) ----
-  function wmts(layer, fmt) {
+  function wmts(layer, fmt, style) {
     return 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + layer +
-      '&STYLE=normal&FORMAT=' + fmt + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+      '&STYLE=' + encodeURIComponent(style || 'normal') + '&FORMAT=' + fmt + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
   }
   var attrIGN = '© IGN – Géoplateforme';
-  var plan = L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), { maxZoom: 18, attribution: attrIGN }).addTo(map);
-  var ortho = L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: attrIGN });
+  var plan = L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), { maxZoom: 21, maxNativeZoom: 18, attribution: attrIGN }).addTo(map);
+  var ortho = L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 21, maxNativeZoom: 19, attribution: attrIGN });
+  // Cadastre (parcelles, limites, bâti cadastral) : utile pour l'organisation au sol et les accords des propriétaires.
+  var cadOk = 0;
+  var cadastre = L.tileLayer(wmts('CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 'image/png', 'PCI vecteur'), { maxZoom: 21, maxNativeZoom: 19, opacity: 0.9, attribution: 'Cadastre © IGN / DGFiP' });
+  cadastre.on('tileload', function () { cadOk++; setChip('stCad', 'ok', 'affiché'); });
+  cadastre.on('tileerror', function () { if (!cadOk) setChip('stCad', 'ko', 'indisponible'); });
   var drone = L.tileLayer(wmts('TRANSPORTS.DRONES.RESTRICTIONS', 'image/png'), { maxZoom: 18, opacity: 0.75, attribution: attrIGN + ' / DGAC' }).addTo(map);
   var powerGroup = L.layerGroup().addTo(map);
   // Espaces protégés : couches INPN diffusées par la Géoplateforme (lecture visuelle).
@@ -345,7 +354,10 @@
   drone.on('tileload', function () { droneOk++; setChip('stDrone', 'ok', 'chargée'); });
   drone.on('tileerror', function () { droneErr++; if (!droneOk) setChip('stDrone', 'ko', 'indisponible'); });
 
-  $('lyOrtho').onchange = function () { this.checked ? (ortho.addTo(map), ortho.bringToBack()) : map.removeLayer(ortho); };
+  $('lyCad').onchange = function () { if (this.checked) { cadastre.addTo(map); setChip('stCad', 'wait', 'chargement…'); } else { map.removeLayer(cadastre); setChip('stCad', '', 'masqué'); } };
+  $('lyOrtho').onchange = function () { // la photo remplace le plan (opaque) comme fond
+    if (this.checked) { map.removeLayer(plan); ortho.addTo(map); ortho.bringToBack(); } else { map.removeLayer(ortho); plan.addTo(map); plan.bringToBack(); }
+  };
   $('lyDrone').onchange = function () { this.checked ? drone.addTo(map) : map.removeLayer(drone); };
   $('lyPower').onchange = function () { this.checked ? powerGroup.addTo(map) : map.removeLayer(powerGroup); };
   $('lyProt').onchange = function () { if (this.checked) { prot.addTo(map); setChip('stProt', 'wait', 'chargement…'); } else { map.removeLayer(prot); setChip('stProt', '', 'masqués'); } };
@@ -421,6 +433,15 @@
       } catch (e) { console.error(e); }
     });
   }
+  $('btnDetail').onclick = function () {
+    if (!$('lyOrtho').checked) { $('lyOrtho').checked = true; $('lyOrtho').onchange.call($('lyOrtho')); }
+    if (!$('lyCad').checked) { $('lyCad').checked = true; $('lyCad').onchange.call($('lyCad')); }
+    var f0 = missionFeatures()[0];
+    if (f0 || takeoff) {
+      var g = L.featureGroup(); if (f0) missionFeatures().forEach(function (f) { g.addLayer(L.geoJSON(f)); }); if (takeoff) g.addLayer(L.marker([takeoff.lat, takeoff.lng]));
+      map.fitBounds(g.getBounds(), { padding: [40, 40], maxZoom: 19 });
+    } else if (map.getZoom() < 18) map.setZoom(18);
+  };
   $('btnBufAuto').onclick = function () {
     if (!missionFeatures().length) { $('btnBufAuto').textContent = 'Dessinez d\'abord la zone de vol'; setTimeout(function () { $('btnBufAuto').textContent = 'Générer la zone tampon'; }, 2500); return; }
     autoBuffer();
@@ -690,6 +711,12 @@
     var b = e.target.closest && e.target.closest('.sym'); if (!b) return;
     var k = b.getAttribute('data-k'); clearSymUI(); pendingSym = k; b.classList.add('on');
     map.pm.disableDraw();
+    if (map.getZoom() < 17) {
+      var f0 = missionFeatures()[0];
+      var c0 = takeoff ? [takeoff.lat, takeoff.lng] : f0 ? turf.center(f0).geometry.coordinates.slice().reverse() : map.getCenter();
+      map.setView(c0, 18);
+    }
+    if (!$('lyOrtho').checked) { $('lyOrtho').checked = true; $('lyOrtho').onchange.call($('lyOrtho')); }
     if (SYMS[k].t === 'zone') map.pm.enableDraw('Polygon', { pathOptions: symStyle(k), templineStyle: { color: SYMS[k].c }, hintlineStyle: { color: SYMS[k].c, dashArray: '5 5' } });
     else map.pm.enableDraw('Marker', { markerStyle: { icon: symIcon(k) }, continueDrawing: false });
   });
@@ -1434,7 +1461,7 @@
     scaleCtl = L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
     map.invalidateSize();
     var b = printBounds();
-    if (b) map.fitBounds(b, { padding: [60, 60], maxZoom: 17, animate: false });
+    if (b) map.fitBounds(b, { padding: [60, 60], maxZoom: 19, animate: false });
     waitTiles(5000).then(function () {
       setTimeout(function () {
         window.print();

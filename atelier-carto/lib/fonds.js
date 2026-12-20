@@ -25,6 +25,7 @@ function repeindre(style) {
     const s = sl(l);
     if (/^oro_|^limite|^bati_zai|^ocs_nature/.test(s)) return false;   // relief, limites, zones d'activité : hors sujet
     if (l.type === "symbol" && !/toponyme|routier/.test(s + l.id)) return false;
+    if (l.type === "circle" || l.type === "heatmap") return false;                 // pictos et points d'intérêt
     return true;
   });
   for (const l of style.layers) {

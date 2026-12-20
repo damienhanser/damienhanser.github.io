@@ -40,8 +40,8 @@
    "type": "circle",
    "source": "pts",
    "paint": {
-    "circle-color": "#BDB8AE",
-    "circle-opacity": 0.6,
+    "circle-color": "#8A8A85",
+    "circle-opacity": 0.55,
     "circle-radius": [
      "interpolate",
      [

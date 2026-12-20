@@ -5,7 +5,7 @@
 {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = s => document.querySelector(s);
-const nf = n => Number(n).toLocaleString("fr-FR");
+const nf = n => Number(n).toLocaleString("fr-FR").replace(/[\u202f\u2009]/g, "\u00a0");
 
 async function demarrer() {
   const base = document.body.dataset.recit || "recit.json";
@@ -139,11 +139,11 @@ function centre(anneau) {
 function gabarit(t, p) {
   return t.replace(/\{(\w+)\}/g, (_, k) => {
     let v = p[k]; if (typeof v === "string" && v.startsWith("[")) { try { v = JSON.parse(v).join(", "); } catch {} }
-    return esc(typeof v === "number" ? v.toLocaleString("fr-FR") : (v === true ? "oui" : v === false ? "non" : v ?? "—"));
+    return esc(typeof v === "number" ? v.toLocaleString("fr-FR").replace(/[\u202f\u2009]/g, "\u00a0") : (v === true ? "oui" : v === false ? "non" : v ?? "—"));
   });
 }
 
 demarrer().catch(err => {
-  document.querySelector(".panneau").innerHTML = `<div class="filet"></div><h1>La carte n'a pas pu se charger</h1><p>${String(err.message || err).replace(/</g, "&lt;")}</p>`;
+  document.querySelector(".panneau").innerHTML = `<div class="filet"></div><h1>La carte n'a pas pu se charger</h1><p>${/webgl/i.test(String(err.message || err)) ? "Ce navigateur ne permet pas l'affichage 3D (WebGL) dont la carte a besoin. Essayez un autre navigateur ou un autre appareil." : "Une erreur est survenue au chargement. Rechargez la page dans un instant."}</p>`;
 });
 }

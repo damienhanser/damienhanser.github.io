@@ -9,14 +9,15 @@ const nf = n => Number(n).toLocaleString("fr-FR").replace(/[\u202f\u2009]/g, "\u
 
 async function demarrer() {
   const base = document.body.dataset.recit || "recit.json";
-  const recit = await (await fetch(base)).json();
+  const v = document.body.dataset.v ? "?v=" + document.body.dataset.v : "";   // numéro de version : contourne le cache après une mise à jour
+  const recit = await (await fetch(base + v)).json();
   const dossier = base.replace(/[^/]*$/, "");
   document.title = recit.titre + " · Atelier carto";
 
   // 1. Données : chargées une fois, gardées en mémoire, quel que soit le fond.
   const donnees = {};
   await Promise.all(recit.sources.map(async s => {
-    const brut = await (await fetch(dossier + s.url)).json();
+    const brut = await (await fetch(dossier + s.url + v)).json();
     if (s.format === "points-compacts") {
       // [lon, lat, niveau] → GeoJSON ; le niveau devient la propriété « n »
       donnees[s.id] = { type: "FeatureCollection", features: brut.points.map(p => ({ type: "Feature", properties: { n: p[2] }, geometry: { type: "Point", coordinates: [p[0], p[1]] } })) };

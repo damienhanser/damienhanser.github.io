@@ -5,6 +5,7 @@
 {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = s => document.querySelector(s);
+const suivre = (nom, donnees) => { try { window.umami?.track(nom, donnees); } catch {} };   // mesure anonyme, sans effet si le script est absent
 const nf = n => Number(n).toLocaleString("fr-FR").replace(/[\u202f\u2009]/g, "\u00a0");
 
 async function demarrer() {
@@ -55,6 +56,7 @@ async function demarrer() {
     const b = e.target.closest("button"); if (!b || b.dataset.f === fond.id) return;
     fond = FONDS.find(f => f.id === b.dataset.f);
     barre.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    suivre("fond", { recit: recit.titre, fond: fond.id });
     map.setStyle(await fond.style(), { diff: false });
     map.once("style.load", poserDonnees);
   });
@@ -83,11 +85,14 @@ async function demarrer() {
       ["Autre appli", `geo:${ll}`]
     ];
     return `<div class="aller"><p><b>Y aller</b> · ${ll} <button type="button" class="copier" data-ll="${ll}">Copier</button></p>
-      <p class="liens">${liens.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>
+      <p class="liens">${liens.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener" data-appli="${n}">${n}</a>`).join("")}</p>
       <p class="note">Point indicatif : cherchez le cadrage dans un rayon de 30 m. Vérifiez l'accès sur place.</p></div>`;
   };
   document.addEventListener("click", async e => {
+    const a = e.target.closest(".aller a[data-appli]");
+    if (a) { suivre("y-aller", { recit: recit.titre, appli: a.dataset.appli }); return; }
     const b = e.target.closest(".copier"); if (!b) return;
+    suivre("copier-coordonnees", { recit: recit.titre });
     try { await navigator.clipboard.writeText(b.dataset.ll); b.textContent = "Copié"; }
     catch { b.textContent = b.dataset.ll; }
   });
@@ -132,6 +137,7 @@ async function demarrer() {
   const aller = i => {
     if (i < 0 || i >= recit.etapes.length) return;
     etape = i; rendre(i); popup?.remove();
+    suivre("etape", { recit: recit.titre, etape: i + 1 });
     if (map.isStyleLoaded()) appliquer(i);
     history.replaceState(null, "", "#etape-" + (i + 1));
   };
